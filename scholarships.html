@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Grant and manage SitThruSAT scholarships.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scholarships — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .sch-layout { display:grid; grid-template-columns:1fr 360px; gap:24px; margin-top:28px; }
+    @media (max-width: 768px) { .sch-layout { grid-template-columns: 1fr; } }
+    .sch-card {
+      display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
+      padding:16px 18px; border:1px solid var(--border); border-radius:var(--r-lg);
+      margin-bottom:10px;
+    }
+    .sch-card.inactive { opacity:.5; }
+    .sch-student { font-size:13px; font-weight:500; margin-bottom:4px; }
+    .sch-meta    { font-size:11px; color:var(--ink-3); }
+    .session-tag {
+      display:inline-flex; align-items:center; gap:4px;
+      padding:3px 9px; border-radius:12px; font-size:11px; font-weight:500;
+      background:var(--purple-bg); color:var(--purple); border:1px solid var(--purple-bd);
+      margin:2px;
+    }
+    .session-type-grid { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+    .type-checkbox {
+      display:flex; align-items:center; gap:6px;
+      padding:7px 12px; border:1px solid var(--border); border-radius:var(--r-md);
+      cursor:pointer; font-size:12px; font-weight:500; color:var(--ink-2);
+      transition:all .12s;
+    }
+    .type-checkbox.checked { border-color:var(--purple-bd); background:var(--purple-bg); color:var(--purple); }
+    .type-checkbox input { display:none; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+    <div style="margin-bottom:8px;">
+      <a href="tutor.html" class="btn btn--ghost btn--sm" style="padding-left:0;margin-bottom:12px;"><i class="ti ti-arrow-left"></i> Tutor dashboard</a>
+      <h2>Scholarships</h2>
+      <p>Grant students free access to selected session types. Wallet debits are waived automatically for covered types.</p>
+    </div>
+
+    <div class="sch-layout">
+
+            <div>
+        <div class="section-label" style="margin-bottom:14px;">
+          Active scholarships
+          <button aria-label="refresh" onclick="loadScholarships()" class="btn btn--ghost btn--sm"><i class="ti ti-refresh"></i></button>
+        </div>
+        <div id="sch-list"><div class="skeleton skeleton--row"></div><div class="skeleton skeleton--row"></div></div>
+
+        <div class="section-label" style="margin-bottom:14px;margin-top:28px;">Revoked / expired</div>
+        <div id="sch-inactive"><p class="text-muted text-sm">None.</p></div>
+      </div>
+
+            <div>
+        <div class="card" style="position:sticky;top:calc(var(--nav-h)+20px);">
+          <div class="section-label" style="margin-bottom:16px;">Grant scholarship</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field">
+              <label class="label" for="sch-student">Student</label>
+              <select class="select" id="sch-student">
+                <option value="" disabled>Loading students…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label">Covers session types</label>
+              <div class="session-type-grid">
+                <label class="type-checkbox" id="tc-group">
+                  <input type="checkbox" value="group" onchange="toggleType(this,'tc-group')"> Group class
+                </label>
+                <label class="type-checkbox" id="tc-together">
+                  <input type="checkbox" value="together" onchange="toggleType(this,'tc-together')"> Together-test
+                </label>
+                <label class="type-checkbox" id="tc-one_on_one">
+                  <input type="checkbox" value="one_on_one" onchange="toggleType(this,'tc-one_on_one')"> 1:1 session
+                </label>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">Scholarship value (optional)</label>
+              <div style="display:flex;gap:8px;">
+                <input type="number" min="0" class="input" id="sch-amount" placeholder="0" aria-label="Scholarship value in rupees" style="flex:1;">
+                <span style="font-size:13px;color:var(--ink-3);align-self:center;">₹</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink-4);margin-top:4px;">What the waiver is worth, for your own records and reporting. Does not move money — use the wallet credit below for that.</div>
+            </div>
+            <div class="field">
+              <label class="label" for="sch-expires">Expires (leave blank = no expiry)</label>
+              <input type="date" class="input" id="sch-expires">
+            </div>
+            <div class="field">
+              <label class="label" for="sch-notes">Notes</label>
+              <input type="text" class="input" id="sch-notes" placeholder="e.g. Full cohort grant">
+            </div>
+            <div class="field">
+              <label class="label">Also credit wallet (optional)</label>
+              <div style="display:flex;gap:8px;">
+                <input type="number" class="input" id="sch-wallet-amount" placeholder="0" aria-label="One-time wallet credit in rupees" style="flex:1;">
+                <span style="font-size:13px;color:var(--ink-3);align-self:center;">₹</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink-4);margin-top:4px;">One-time wallet credit alongside scholarship</div>
+            </div>
+            <button class="btn btn--primary btn--full" onclick="grantScholarship()">
+              <i class="ti ti-heart"></i> Grant scholarship
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('tutor.html');
+if (!Auth.isTutor()) window.location.href = 'index.html';
+requireTutorKey('scholarships');
+
+let STUDENT_NAMES = {};
+async function loadStudentNames() {
+  const students = await loadTSV('data/students.tsv');
+  const roster = students.filter(s => s.tier !== 'tutor');
+  STUDENT_NAMES = {};
+  roster.forEach(s => { STUDENT_NAMES[s.code || s.student_code] = s.name; });
+  document.getElementById('sch-student').innerHTML = roster.length
+    ? roster.map(s => `<option value="${s.code || s.student_code}">${s.name}</option>`).join('')
+    : '<option value="" disabled>No students signed up yet</option>';
+}
+const TYPE_LABELS = { group:'Group class', together:'Together-test', one_on_one:'1:1 session' };
+
+function toggleType(cb, id) {
+  document.getElementById(id).classList.toggle('checked', cb.checked);
+}
+
+async function loadScholarships() {
+  let all = [];
+  try {
+    const res = await API.get('/scholarships');
+    all = res.scholarships || [];
+  } catch {
+    all = await loadTSV('data/scholarships.tsv');
+  }
+
+  const active   = all.filter(s => s.active === '1' || s.active === 1);
+  const inactive = all.filter(s => s.active !== '1' && s.active !== 1);
+
+  document.getElementById('sch-list').innerHTML = active.length
+    ? active.map(s => renderCard(s, true)).join('')
+    : '<p class="text-sm text-muted">No active scholarships.</p>';
+
+  document.getElementById('sch-inactive').innerHTML = inactive.length
+    ? inactive.map(s => renderCard(s, false)).join('')
+    : '<p class="text-sm text-muted">None.</p>';
+}
+
+function renderCard(s, active) {
+  const types = (s.session_types||'').split(',').map(t => t.trim()).filter(Boolean);
+  return `
+  <div class="sch-card ${active?'':'inactive'}">
+    <div style="flex:1;">
+      <div class="sch-student">${STUDENT_NAMES[s.student_code]||s.student_code}</div>
+      <div style="margin:6px 0;">${types.map(t=>`<span class="session-tag">${TYPE_LABELS[t]||t}</span>`).join('')}</div>
+      <div class="sch-meta">
+        Granted ${s.granted_at?.slice(0,10)||''} by ${s.granted_by||'Tutor'}
+        ${Number(s.amount) > 0 ? ` · Worth ₹${Number(s.amount).toLocaleString('en-IN')}` : ''}
+        ${s.expires ? ` · Expires ${s.expires}` : ' · No expiry'}
+        ${s.notes ? ` · ${s.notes}` : ''}
+      </div>
+    </div>
+    ${active ? `<button class="btn btn--outline btn--sm" style="color:var(--red);border-color:var(--red-bd);" onclick="revoke('${s._id||s.id}')">Revoke</button>` : '<span class="badge badge--muted">Revoked</span>'}
+  </div>`;
+}
+
+const SHEETS_URL_SET = !!(window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url'));
+
+async function revoke(id) {
+  if (!confirm('Revoke this scholarship?')) return;
+  try {
+    if (SHEETS_URL_SET) {
+      const res = await sheetsPost('update', 'scholarships', { active:'0' }, { id_field:'id', id_value:id });
+      if (res && res.ok === false) throw new Error(res.error || 'Sheets update failed');
+    } else {
+      await API.patch(`/scholarships/${id}/revoke`, {});
+    }
+    toast('Scholarship revoked.', '');
+    loadScholarships();
+  } catch { toast('Could not revoke. Check backend.', 'error'); }
+}
+
+async function grantScholarship() {
+  const student_code = document.getElementById('sch-student').value;
+  const types = [...document.querySelectorAll('.type-checkbox input:checked')].map(cb => cb.value);
+  const expires  = document.getElementById('sch-expires').value;
+  const notes    = document.getElementById('sch-notes').value;
+  const walletAmt = Number(document.getElementById('sch-wallet-amount').value) || 0;
+  const amount    = Number(document.getElementById('sch-amount').value) || 0;
+
+  if (!types.length) { toast('Select at least one session type.', 'error'); return; }
+
+  try {
+    if (SHEETS_URL_SET) {
+      await sheetsPost('insert', 'scholarships', {
+        id: 'SCH' + Date.now(), student_code, granted_by: 'TUTOR', granted_at: new Date().toISOString(),
+        session_types: types.join(','), notes, active: '1', expires, amount: amount || '',
+      });
+      if (walletAmt > 0) {
+        await sheetsPost('insert', 'wallet', {
+          id: 'WL' + Date.now(), student_code, type: 'scholarship', amount: walletAmt,
+          reason: 'Scholarship wallet credit', timestamp: new Date().toISOString(), status: 'confirmed',
+        });
+      }
+      sheetsPost('send_notification', null, {
+        student_code,
+        subject: 'SitThruSAT — you\'ve been granted a scholarship',
+        body: `Good news — your tutor has granted you a scholarship covering: ${types.map(t=>TYPE_LABELS[t]||t).join(', ')}.${walletAmt>0?` A wallet credit of ₹${walletAmt} was also added.`:''}\n\n— SitThruSAT`,
+      });
+    } else {
+      await API.post('/scholarships', { student_code, session_types: types.join(','), notes, expires, active:'1', amount: amount || '' });
+      if (walletAmt > 0) {
+        await API.post('/wallet/scholarship-credit', { student_code, amount: walletAmt, reason: 'Scholarship wallet credit' });
+      }
+    }
+    toast(`Scholarship granted to ${STUDENT_NAMES[student_code]}.`, 'success');
+    loadScholarships();
+    document.querySelectorAll('.type-checkbox input').forEach(cb => { cb.checked = false; });
+    document.querySelectorAll('.type-checkbox').forEach(el => el.classList.remove('checked'));
+    ['sch-expires','sch-notes','sch-wallet-amount','sch-amount'].forEach(id => document.getElementById(id).value = '');
+  } catch(e) { toast('Error: ' + e.message, 'error'); }
+}
+
+loadStudentNames().then(loadScholarships);
+</script>
+</body>
+</html>

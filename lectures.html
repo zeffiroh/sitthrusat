@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="SAT Math video lectures, ordered by syllabus unit.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lectures — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>    
+    .lecture-card-wrap.is-watched { border-color: var(--green-bd); }
+    .lecture-card-wrap { cursor: pointer; }
+    .filter-bar {
+      display: flex; gap: 8px; align-items: center;
+      padding: 20px 0 28px; flex-wrap: wrap;
+    }
+    .filter-pill {
+      padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--paper); color: var(--ink-3);
+      cursor: pointer; transition: all .15s;
+    }
+    .filter-pill.active, .filter-pill:hover {
+      background: var(--ink); color: var(--paper); border-color: var(--ink);
+    }
+    .domain-section { margin-bottom: 48px; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .lecture-card-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .lecture-card-wrap .lecture-card__thumb { border-radius: var(--r-md); overflow: hidden; }
+    .lecture-card-wrap .lecture-card__meta { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+    .lock-overlay {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.6); display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; border-radius: var(--r-md); backdrop-filter: blur(2px);
+    }
+    .lock-overlay i { font-size: 28px; color: rgba(255,255,255,.75); }
+    .lock-overlay span { font-size: 12px; color: rgba(255,255,255,.65); }
+    @keyframes highlightPulse { 0%,100% { box-shadow: 0 0 0 0 var(--ink-bg, rgba(0,0,0,.08)); } 50% { box-shadow: 0 0 0 6px var(--ink-bg, rgba(0,0,0,.08)); } }
+    .lecture-card-wrap.highlighted { animation: highlightPulse 1.4s ease 2; border-radius: var(--r-lg); }
+    @media (max-width: 768px) {
+      .lecture-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .lecture-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+    <div style="margin-bottom:8px;">
+      <h2>Lectures</h2>
+      <p>Video lessons by domain. Some are free. Unlock the rest with a membership.</p>
+    </div>
+
+        <div class="filter-bar">
+      <button class="filter-pill active" data-domain="all">All</button>
+      <button class="filter-pill" data-domain="algebra">Algebra</button>
+      <button class="filter-pill" data-domain="advanced_math">Advanced math</button>
+      <button class="filter-pill" data-domain="geometry">Geometry</button>
+      <button class="filter-pill" data-domain="psda">Data analysis</button>
+      <div style="flex:1"></div>
+      <select class="select" id="tier-filter" aria-label="Filter lectures by access level" style="width:auto;padding:6px 12px;font-size:12px;">
+        <option value="all">All levels</option>
+        <option value="guest">Free only</option>
+        <option value="paid">Members only</option>
+      </select>
+    </div>
+
+        <div id="lecture-sections"></div>
+
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('lectures.html');
+
+const DOMAIN_LABELS = {
+  algebra: 'Algebra',
+  advanced_math: 'Advanced math',
+  geometry: 'Geometry',
+  psda: 'Data analysis',
+};
+
+let allLectures = [];
+let activeDomain = 'all';
+let activeTierFilter = 'all';
+
+const HISTORY_KEY = 'sts_lecture_history';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || {}; }
+  catch { return {}; }
+}
+function markWatched(id) {
+  const lec = allLectures.find(l => l.id === id);
+  if (!lec) return;
+  const h = loadHistory();
+  h[id] = { last_seen: new Date().toISOString(), title: lec.title, domain: lec.domain };
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch { }
+  render();
+}
+
+function syllabusRank(l) {
+  const n = Number(l.syllabus_order);
+  return Number.isFinite(n) && l.syllabus_order !== '' ? n : Infinity;
+}
+function bySyllabus(a, b) {
+  const ra = syllabusRank(a), rb = syllabusRank(b);
+  if (ra !== rb) return ra < rb ? -1 : 1;
+  return (a.title || '').localeCompare(b.title || '');
+}
+
+function tierLabel(t) {
+  if (t === 'guest') return { cls: 'badge--free', text: 'Free' };
+  if (t === 'student') return { cls: 'badge--student', text: 'Members' };
+  return { cls: 'badge--paid', text: 'Members' };
+}
+
+function renderLecture(lec) {
+  const user = Auth.get();
+  const userTier = Auth.tier();
+  const tierOrder = { guest: 0, student: 1, paid: 2 };
+  const canWatch = tierOrder[userTier] >= tierOrder[lec.min_tier];
+  const tb = tierLabel(lec.min_tier);
+
+  const thumb = canWatch && lec.yt_id
+    ? `<iframe src="https://www.youtube.com/embed/${lec.yt_id}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+    : canWatch
+    ? `<div class="lock-overlay"><span>Video coming soon</span></div>`
+    : `<div class="lock-overlay">
+        <i class="ti ti-lock"></i>
+        <span>${lec.min_tier === 'paid' ? 'Members only' : 'Sign in to watch'}</span>
+        <a href="${lec.min_tier === 'paid' ? 'pricing.html' : 'login.html'}" class="btn btn--sm" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3);margin-top:4px;">
+          ${lec.min_tier === 'paid' ? 'View pricing' : 'Sign in'}
+        </a>
+       </div>`;
+
+  const watched = !!loadHistory()[lec.id];
+
+  return `
+  <div class="lecture-card-wrap card card--hover${watched ? ' is-watched' : ''}" id="lec-${lec.id}"
+       onclick="markWatched('${lec.id}')" role="button" tabindex="0"
+       aria-label="${watched ? 'Watched: ' : ''}${lec.title}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+    <div class="lecture-card__thumb" style="position:relative;width:100%;padding-bottom:56.25%;background:var(--ink);border-radius:var(--r-md);overflow:hidden;">
+      ${thumb}
+    </div>
+    <div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <div class="lecture-card__title">${watched ? '<i class="ti ti-circle-check" style="color:var(--green);font-size:14px;vertical-align:-1px;margin-right:3px;"></i>' : ''}${lec.title}</div>
+        <span class="badge ${tb.cls}" style="flex-shrink:0;">${tb.text}</span>
+      </div>
+      <div class="lecture-card__meta text-muted">
+        ${lec.syllabus_order ? `<span>#${lec.syllabus_order}</span><span>·</span>` : ''}
+        <span>${DOMAIN_LABELS[lec.domain] || lec.domain}</span>
+        <span>·</span>
+        <span><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px;"></i> ${lec.duration_min} min</span>
+      </div>
+      <p class="text-sm text-muted" style="margin-top:6px;line-height:1.5;">${lec.summary}</p>
+    </div>
+  </div>`;
+}
+
+function renderContinueRow() {
+  const h = loadHistory();
+  const recent = Object.entries(h)
+    .sort((a, b) => (b[1].last_seen || '').localeCompare(a[1].last_seen || ''))
+    .slice(0, 3)
+    .map(([id, v]) => ({ id, ...v }))
+    .filter(v => allLectures.some(l => l.id === v.id));
+  if (!recent.length) return '';
+  return `
+    <div class="domain-section">
+      <div class="section-label">Pick up where you left off</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${recent.map(v => `<button class="btn btn--outline btn--sm"
+          onclick="document.getElementById('lec-${v.id}')?.scrollIntoView({behavior:'smooth',block:'center'})">
+          ${v.title}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function render() {
+  const sections = document.getElementById('lecture-sections');
+
+  let pool = allLectures;
+  if (activeDomain !== 'all') pool = pool.filter(l => l.domain === activeDomain);
+  if (activeTierFilter !== 'all') pool = pool.filter(l => l.min_tier === activeTierFilter);
+
+  const groupOf = l => l.unit || DOMAIN_LABELS[l.domain] || l.domain;
+  const order = [];
+  const groups = new Map();
+  allLectures.slice().sort(bySyllabus).forEach(l => {
+    const g = groupOf(l);
+    if (!groups.has(g)) { groups.set(g, []); order.push(g); }
+  });
+
+  const html = order.map(g => {
+    const lecs = pool.filter(l => groupOf(l) === g).sort(bySyllabus);
+    if (!lecs.length) return '';
+    return `
+      <div class="domain-section">
+        <div class="section-label">${g}</div>
+        <div class="lecture-grid">
+          ${lecs.map(renderLecture).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  sections.innerHTML = (renderContinueRow() + html) || (allLectures.length
+    ? `<div style="padding:40px 0;">
+         <p class="text-muted">No lectures in this domain yet.</p>
+         <button class="btn btn--outline btn--sm" style="margin-top:12px;" onclick="clearLectureFilters()">Show all lectures</button>
+       </div>`
+    : `<div style="padding:40px 0;">
+         <p class="text-muted">No lectures published yet — the video library is still being recorded.</p>
+         <a href="practice.html" class="btn btn--outline btn--sm" style="margin-top:12px;">Practice in the meantime</a>
+       </div>`);
+}
+
+function clearLectureFilters() {
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.domain === 'all'));
+  const tier = document.getElementById('tier-filter');
+  if (tier) tier.value = 'all';
+  activeDomain = 'all';
+  activeTierFilter = 'all';
+  render();
+}
+
+document.querySelectorAll('.filter-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeDomain = btn.dataset.domain;
+    render();
+  });
+});
+
+document.getElementById('tier-filter').addEventListener('change', e => {
+  activeTierFilter = e.target.value;
+  render();
+});
+
+const searchParams = new URLSearchParams(location.search);
+const linkedDomain = searchParams.get('domain');
+const highlightId  = searchParams.get('highlight');
+if (linkedDomain && DOMAIN_LABELS[linkedDomain]) {
+  activeDomain = linkedDomain;
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.domain === linkedDomain));
+}
+
+loadTSV('data/lectures.tsv').then(data => {
+  allLectures = data;
+  render();
+  if (highlightId) {
+    const card = document.getElementById('lec-' + highlightId);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('highlighted');
+    }
+  }
+});
+</script>
+</body>
+</html>

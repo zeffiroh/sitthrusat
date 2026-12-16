@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="SAT Math prep with lectures, adaptive practice, live classes and full mock tests. Start with the free diagnostic.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SitThruSAT — SAT Math Prep</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .hero {
+      padding: 100px 0 72px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero__eyebrow {
+      font-size: 12px; color: var(--ink-3); text-transform: uppercase;
+      letter-spacing: .1em; margin-bottom: 20px;
+    }
+    .hero__cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 32px; }
+    .hero__sub { margin-top: 14px; font-size: 12px; color: var(--ink-4); }
+
+    .three-col {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+    .three-col__item {
+      padding: 36px 32px;
+      border-right: 1px solid var(--border);
+    }
+    .three-col__item:last-child { border-right: none; }
+    .three-col__num { font-size: 36px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 10px; }
+    .three-col__title { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+    .three-col__desc { font-size: 13px; color: var(--ink-2); line-height: 1.7; margin-bottom: 12px; }
+    .three-col__tags { font-size: 11px; color: var(--ink-4); }
+
+    .free-banner {
+      background: var(--paper-2); border-bottom: 1px solid var(--border);
+      padding: 20px 0; display: flex; align-items: center;
+    }
+    .free-banner__inner { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+    .free-banner__label { font-size: 12px; font-weight: 500; color: var(--ink-3); text-transform: uppercase; letter-spacing: .07em; }
+    .free-banner__items { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+    .free-banner__item { display: flex; align-items: center; gap: 6px; }
+    .free-banner__item i { color: var(--green); font-size: 14px; }
+
+    .blog-strip { padding: 48px 0; }
+    .blog-post { padding: 16px 0; border-bottom: 1px solid var(--border); }
+    .blog-post:last-child { border-bottom: none; }
+    .blog-post__date { font-size: 11px; color: var(--ink-4); margin-bottom: 6px; }
+    .blog-post__title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .blog-post__desc { font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+
+    .bottom-cta {
+      border-top: 1px solid var(--border); padding: 64px 0;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .three-col { grid-template-columns: 1fr; }
+      .three-col__item { border-right: none; border-bottom: 1px solid var(--border); }
+      .three-col__item:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="nav-mount"></div>
+
+<main class="page-body">
+
+  
+  <section class="hero">
+    <div class="container">
+      <p class="hero__eyebrow">SAT Math · Digital prep · India</p>
+      <h1>Sit through the SAT.<br>Prepared.</h1>
+      <p style="font-size:15px;color:var(--ink-2);max-width:460px;margin-top:16px;line-height:1.75;">
+        SAT Math lectures, practice tests and live classes from Aayat University.
+      </p>
+      <div class="hero__cta">
+        <a href="practice.html" class="btn btn--primary btn--lg">Take the diagnostic</a>
+        <a href="lectures.html" class="btn btn--outline btn--lg">Watch free lectures</a>
+      </div>
+      <p class="hero__sub">No account needed to start. Sign up when you're ready.</p>
+    </div>
+  </section>
+
+  
+  <section class="free-banner">
+    <div class="container">
+      <div class="free-banner__inner">
+        <span class="free-banner__label">Free, no account</span>
+        <div class="free-banner__items">
+          <span class="free-banner__item"><i class="ti ti-check"></i> Diagnostic test</span>
+          <span class="free-banner__item"><i class="ti ti-check"></i> All four sectionals</span>
+          <span class="free-banner__item"><i class="ti ti-check"></i> Mini mocks</span>
+          <span class="free-banner__item"><i class="ti ti-check"></i> Selected lectures</span>
+          <span class="free-banner__item"><i class="ti ti-check"></i> Blog & notes</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section>
+    <div class="three-col">
+      <div class="three-col__item">
+        <div class="three-col__num">01</div>
+        <h3 class="three-col__title">Lectures</h3>
+        <p class="three-col__desc">YouTube videos by topic, organised by domain. Watch free ones anytime, unlock the full library when you're ready to go deep.</p>
+        <span class="three-col__tags">Algebra · Advanced Math · Geometry · Data Analysis</span>
+      </div>
+      <div class="three-col__item">
+        <div class="three-col__num">02</div>
+        <h3 class="three-col__title">Practice</h3>
+        <p class="three-col__desc">Sectionals, mini mocks, and a diagnostic — free and open. Drills, adaptive sets, and full mocks for members. One question bank across everything.</p>
+        <span class="three-col__tags">Sectionals · mini mocks · drills · adaptive · full mocks</span>
+      </div>
+      <div class="three-col__item">
+        <div class="three-col__num">03</div>
+        <h3 class="three-col__title">Classes</h3>
+        <p class="three-col__desc">Live sessions on Google Meet. Recordings uploaded after each class — watchable only by students in that class. Book group, 1:1, or together-tests.</p>
+        <span class="three-col__tags">Group · 1:1 · together-tests · recordings</span>
+      </div>
+    </div>
+  </section>
+
+  
+  <section class="blog-strip">
+    <div class="container">
+      <div class="section-label">
+        From the blog
+        <a href="blog.html">All posts →</a>
+      </div>
+      <div id="blog-preview"></div>
+    </div>
+  </section>
+
+  
+  <section class="bottom-cta">
+    <div>
+      <h2>Start with the diagnostic.</h2>
+      <p style="margin-top:8px;max-width:380px;text-align:center;">20 questions across all four domains. Takes 25 minutes. Tells you exactly where to spend your prep time.</p>
+    </div>
+    <a href="practice.html#diagnostic" class="btn btn--primary btn--lg">Start now — it's free</a>
+  </section>
+
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+  initNav('index.html');
+
+  loadTSV('data/notes.tsv').then(posts => {
+    const el = document.getElementById('blog-preview');
+    const recent = posts.slice(0, 3);
+    if (!recent.length) {
+      el.innerHTML = '<p class="text-muted">Posts coming soon.</p>';
+      return;
+    }
+    el.innerHTML = recent.map(p => `
+      <div class="blog-post">
+        <div class="blog-post__date">${p.published_date}</div>
+        <div class="blog-post__title"><a href="post.html?id=${p.id}">${p.title}</a></div>
+        <div class="blog-post__desc">${p.summary || ''}</div>
+      </div>
+    `).join('');
+  });
+</script>
+</body>
+</html>

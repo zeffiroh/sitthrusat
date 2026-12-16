@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="A SitThruSAT payment receipt.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <style>    
+    .receipt-wrap { max-width: 480px; margin: 0 auto; }
+    .receipt-card {
+      border: 1px solid var(--border); border-radius: var(--r-lg); padding: 32px;
+      background: var(--paper);
+    }
+    .receipt-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .receipt-brand { font-size: 16px; font-weight: 600; }
+    .receipt-num { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-3); text-align: right; }
+    .receipt-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .receipt-row:last-of-type { border-bottom: none; }
+    .receipt-row .k { color: var(--ink-3); }
+    .receipt-total { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-mid); font-size: 18px; font-weight: 600; }
+    .receipt-note { margin-top: 24px; font-size: 11px; color: var(--ink-4); line-height: 1.6; }
+    .receipt-actions { display: flex; gap: 10px; margin-top: 20px; }
+    @media print {
+      .nav, .receipt-actions, #nav-mount { display: none !important; }
+      .receipt-wrap { max-width: none; }
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="receipt-wrap" id="app">
+      <div class="skeleton skeleton--text skeleton--w85"></div><div class="skeleton skeleton--text skeleton--w70"></div>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('');
+
+const id = new URLSearchParams(location.search).get('id');
+const user = Auth.get();
+if (!user) { window.location.href = 'login.html'; }
+
+(async () => {
+  if (!id) { renderError('No receipt specified.'); return; }
+  const ledger = await loadTSV('data/wallet_ledger.tsv', { filter: { student_code: user.code } });
+  const row = ledger.find(r => r.id === id);
+  if (!row) { renderError('Receipt not found.'); return; }
+  if (row.student_code !== user.code && user.role !== 'tutor') { renderError('This receipt does not belong to your account.'); return; }
+  if (row.status !== 'confirmed' || row.type === 'debit') { renderError('This transaction has no receipt.'); return; }
+
+  const biz = window.STS_BUSINESS || { name: 'SitThruSAT' };
+  const date = new Date(row.timestamp || Date.now());
+  const dateStr = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  document.getElementById('app').innerHTML = `
+    <div class="receipt-card" id="receipt-card">
+      <div class="receipt-head">
+        <div>
+          <div class="receipt-brand">${biz.name}</div>
+          ${biz.address ? `<div class="text-xs text-muted" style="margin-top:2px;">${biz.address}</div>` : ''}
+          ${biz.gstin ? `<div class="text-xs text-muted">GSTIN: ${biz.gstin}</div>` : ''}
+        </div>
+        <div class="receipt-num">Receipt<br>#${row.id}</div>
+      </div>
+      <div class="receipt-row"><span class="k">Date</span><span>${dateStr}</span></div>
+      <div class="receipt-row"><span class="k">Billed to</span><span>${user.name || user.code}</span></div>
+      <div class="receipt-row"><span class="k">Description</span><span>${row.reason || 'Wallet recharge'}</span></div>
+      ${row.payment_ref ? `<div class="receipt-row"><span class="k">Payment ID</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;">${row.payment_ref}</span></div>` : ''}
+      <div class="receipt-row"><span class="k">Status</span><span style="color:var(--green);">Paid</span></div>
+      <div class="receipt-total"><span>Total</span><span>₹ ${Number(row.amount || 0).toLocaleString('en-IN')}</span></div>
+      <p class="receipt-note">This is a payment receipt, not a GST tax invoice. Amount is inclusive of all applicable charges. Generated automatically by SitThruSAT.</p>
+    </div>
+    <div class="receipt-actions">
+      <button class="btn btn--primary btn--full" onclick="window.print()">Print / Save as PDF</button>
+    </div>`;
+})();
+
+function renderError(msg) {
+  document.getElementById('app').innerHTML = `<p class="text-muted">${msg}</p>`;
+}
+</script>
+</body>
+</html>

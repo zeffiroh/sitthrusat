@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Timed speed round: how many SAT Math questions can you get right?">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speed Round — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .game-layout { max-width: 680px; margin: 0 auto; padding: calc(var(--nav-h) + var(--s7)) var(--s6) var(--s8); }
+    .game-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .game-stat { text-align: center; }
+    .game-stat__val { font-size: 22px; font-weight: 500; letter-spacing: -.02em; font-family: var(--font-mono); }
+    .game-stat__label { font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+    .game-stat__val.crit { color: var(--red); }
+    .game-stat__val.warn { color: var(--amber); }
+    .lives { display: flex; gap: 3px; justify-content: center; margin-top: 2px; }
+    .life-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+    .life-dot.spent { background: var(--border); }
+    .streak-badge {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500;
+      color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber-bd);
+      border-radius: var(--r-full); padding: 3px 10px; margin-bottom: 12px;
+    }
+    .start-screen { text-align: center; padding: 60px 20px; }
+    .start-screen h1 { margin-bottom: 8px; }
+    .results-wrap { max-width: 480px; margin: 60px auto; text-align: center; }
+    .results-score { font-size: 56px; font-weight: 500; letter-spacing: -.04em; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+<div id="app" class="game-layout">
+  <div style="text-align:center;padding:60px 20px;"><p class="text-muted">Loading…</p></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('games.html');
+
+const GAME_SECONDS = 90;
+const START_LIVES  = 3;
+
+let pool = [];
+let poolIdx = 0;
+let current = null;
+let correctCount = 0;
+let wrongCount = 0;
+let lives = START_LIVES;
+let streak = 0;
+let bestStreak = 0;
+let timeLeft = GAME_SECONDS;
+let timerInterval = null;
+let answered = false;
+let ended = false;
+
+async function init() {
+  if (!Auth.isStudent()) {
+    document.getElementById('app').innerHTML = `
+      <div class="start-screen">
+        <h1>Sign in to play</h1>
+        <p class="text-muted">Speed Round is free once you have an account.</p>
+        <a href="login.html" class="btn btn--primary" style="margin-top:16px;">Sign in</a>
+      </div>`;
+    return;
+  }
+  await loadQbankTSVs();
+  renderStart();
+}
+
+function renderStart() {
+  document.getElementById('app').innerHTML = `
+    <div class="start-screen">
+      <div style="font-size:36px;margin-bottom:12px;">⚡</div>
+      <h1>Speed Round</h1>
+      <p class="text-muted">${GAME_SECONDS} seconds. ${START_LIVES} lives. All four domains, fully mixed.<br>Every 3-answer streak earns a bonus point.</p>
+      <button class="btn btn--primary" style="margin-top:20px;" onclick="startGame()">Start →</button>
+    </div>`;
+}
+
+function startGame() {
+  pool = seededShuffle(allQuestions().filter(q => q.type === 'mcq'), Math.floor(Math.random() * 1e9));
+  poolIdx = 0;
+  correctCount = 0; wrongCount = 0; lives = START_LIVES; streak = 0; bestStreak = 0;
+  timeLeft = GAME_SECONDS; answered = false; ended = false;
+  nextQuestion();
+  timerInterval = setInterval(() => {
+    timeLeft = Math.max(0, timeLeft - 1);
+    updateHeader();
+    if (timeLeft <= 0) endGame('time');
+  }, 1000);
+}
+
+function nextQuestion() {
+  if (poolIdx >= pool.length) pool = seededShuffle(pool, Math.floor(Math.random() * 1e9)), poolIdx = 0;
+  current = pool[poolIdx++];
+  answered = false;
+  render();
+}
+
+function render() {
+  const choices = parseChoices(current);
+  document.getElementById('app').innerHTML = `
+    <div class="game-header">
+      <div class="game-stat">
+        <div class="game-stat__val ${timeLeft <= 15 ? 'crit' : timeLeft <= 30 ? 'warn' : ''}">${timeLeft}s</div>
+        <div class="game-stat__label">Time</div>
+      </div>
+      <div class="game-stat">
+        <div class="game-stat__val">${correctCount}</div>
+        <div class="game-stat__label">Correct</div>
+      </div>
+      <div class="game-stat">
+        <div class="lives">${Array.from({length:START_LIVES}, (_,i) => `<div class="life-dot ${i >= lives ? 'spent' : ''}"></div>`).join('')}</div>
+        <div class="game-stat__label">Lives</div>
+      </div>
+    </div>
+
+    ${streak >= 2 ? `<div class="streak-badge">🔥 ${streak} streak</div>` : ''}
+
+    <div class="card">
+      ${stimulusHTML(current)}
+      <p class="q-stem">${current.question}</p>
+      <div class="q-choices" id="choices">
+        ${choices.map((c,i) => `<button class="q-choice" data-idx="${i}" data-key="${c.key}">
+            <span class="q-choice__key">${c.key}</span>
+            <span>${c.text}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  renderMath(document.getElementById('app'));
+  document.querySelectorAll('.q-choice').forEach(btn => {
+    btn.addEventListener('click', () => answerQuestion(btn.dataset.key, btn));
+  });
+}
+
+function updateHeader() {
+  const el = document.querySelector('.game-stat__val');
+  if (!el) return;
+  el.textContent = `${timeLeft}s`;
+  el.className = 'game-stat__val' + (timeLeft <= 15 ? ' crit' : timeLeft <= 30 ? ' warn' : '');
+}
+
+function answerQuestion(key, btn) {
+  if (answered || ended) return;
+  answered = true;
+  const correct = checkAnswer(current, key);
+  document.querySelectorAll('.q-choice').forEach(b => b.disabled = true);
+
+  const correctBtn = [...document.querySelectorAll('.q-choice')].find(b => b.dataset.key === current.answer);
+  if (correctBtn) correctBtn.classList.add('q-choice--reveal');
+  if (!correct) btn.classList.add('q-choice--wrong');
+  else btn.classList.add('q-choice--correct');
+
+  recordResponse(current.id, current.domain, current.skill, correct, 'game_speed');
+
+  if (correct) {
+    correctCount++;
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    if (streak > 0 && streak % 3 === 0) { correctCount++; toast(`🔥 ${streak} streak — bonus point!`, 'success'); }
+  } else {
+    wrongCount++;
+    streak = 0;
+    lives--;
+  }
+
+  setTimeout(() => {
+    if (lives <= 0) endGame('lives');
+    else nextQuestion();
+  }, 700);
+}
+
+function endGame(reason) {
+  ended = true;
+  clearInterval(timerInterval);
+  document.getElementById('app').innerHTML = `
+    <div class="results-wrap">
+      <p class="text-muted" style="margin-bottom:8px;">${reason === 'time' ? "Time's up" : 'Out of lives'}</p>
+      <div class="results-score">${correctCount}</div>
+      <p style="font-size:15px;color:var(--ink-2);margin-top:4px;">points · best streak ${bestStreak}</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+        <a href="games.html" class="btn btn--outline">Back to games</a>
+        <button onclick="startGame()" class="btn btn--primary">Play again</button>
+      </div>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>

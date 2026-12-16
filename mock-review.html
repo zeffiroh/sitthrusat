@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Review every question from your SAT mock attempt, with worked explanations.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Review — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .review-wrap { max-width: 720px; margin: 0 auto; }
+    .review-header { text-align: center; padding: 20px 0 32px; }
+    .review-header__score { font-size: 44px; font-weight: 500; letter-spacing: -.03em; margin: 8px 0 4px; }
+    .review-domain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 32px; }
+    .review-domain-card { text-align: center; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-lg); }
+    .review-domain-card__pct { font-size: 22px; font-weight: 500; }
+    .review-domain-card__label { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+    .review-domain-card__bar { margin-top: 8px; }
+    .review-filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .review-filter-pill {
+      padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--paper); color: var(--ink-3); cursor: pointer;
+    }
+    .review-filter-pill.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .review-item {
+      padding: 14px 0; border-bottom: 1px solid var(--border); display: flex; gap: 14px;
+    }
+    .review-item:last-child { border-bottom: none; }
+    .review-item__mark { font-size: 14px; width: 16px; flex-shrink: 0; font-weight: 600; padding-top: 1px; }
+    .review-item__mark--correct { color: var(--green); }
+    .review-item__mark--wrong { color: var(--red); }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="review-wrap">
+
+      <div style="margin-bottom:8px;">
+        <a href="progress.html" class="btn btn--ghost btn--sm" style="padding-left:0;"><i class="ti ti-arrow-left"></i> Progress</a>
+      </div>
+
+      <div id="review-content">
+        <p class="text-muted" style="text-align:center;padding:60px 20px;">Loading…</p>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('');
+
+const user = Auth.get();
+if (!user || user.role === 'tutor') { window.location.href = user ? 'tutor.html' : 'login.html'; }
+
+const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'Geometry', psda:'Data Analysis' };
+const attemptId = new URLSearchParams(location.search).get('attempt');
+
+let allAnswers = [];
+let activeFilter = 'all';
+
+async function init() {
+  const content = document.getElementById('review-content');
+  if (!attemptId) { content.innerHTML = emptyState('No mock attempt specified.'); return; }
+
+  const [responses, snapshots] = await Promise.all([
+    loadTSV('data/responses.tsv'),
+    loadTSV('data/progress_snapshots.tsv'),
+  ]);
+  const mine = responses.filter(r => r.attempt_id === attemptId && r.student_code === user.code);
+  if (!mine.length) { content.innerHTML = emptyState('No responses found for this attempt.'); return; }
+
+  await loadQbankTSVs();
+  allAnswers = mine.map(r => ({ ...r, question: window.QUESTION_REGISTRY[r.question_id] })).filter(a => a.question);
+
+  const snapshot = snapshots.find(s => s.attempt_id === attemptId && s.student_code === user.code);
+  render(snapshot);
+}
+
+function emptyState(msg) {
+  return `<div style="text-align:center;padding:60px 20px;">
+    <p class="text-muted">${msg}</p>
+    <a href="progress.html" class="btn btn--outline" style="margin-top:16px;">Back to progress</a>
+  </div>`;
+}
+
+function render(snapshot) {
+  const total = allAnswers.length;
+  const correct = allAnswers.filter(a => a.correct === '1' || a.correct === 1).length;
+  const pctColor = p => p >= 70 ? 'var(--green)' : p >= 55 ? 'var(--amber)' : 'var(--red)';
+  const fillCls = p => p >= 70 ? 'progress-bar__fill--good' : p >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak';
+
+  const byDomain = {};
+  allAnswers.forEach(a => {
+    const d = a.question.domain;
+    if (!byDomain[d]) byDomain[d] = { correct: 0, total: 0 };
+    byDomain[d].total++;
+    if (a.correct === '1' || a.correct === 1) byDomain[d].correct++;
+  });
+
+  document.getElementById('review-content').innerHTML = `
+    <div class="review-header">
+      <p class="text-muted">Mock review — ${snapshot?.snapshot_date || ''}</p>
+      <div class="review-header__score">${correct}/${total}</div>
+      <p class="text-muted">${Math.round(correct/Math.max(total,1)*100)}% correct</p>
+    </div>
+
+    <div class="review-domain-grid">
+      ${Object.entries(byDomain).map(([d, v]) => {
+        const dpct = v.total ? Math.round(v.correct/v.total*100) : 0;
+        return `<div class="review-domain-card">
+          <div class="review-domain-card__pct" style="color:${pctColor(dpct)};">${dpct}%</div>
+          <div class="review-domain-card__label">${DOMAIN_LABELS[d]||d}<br><span style="font-size:10px;color:var(--ink-4);">${v.correct}/${v.total}</span></div>
+          <div class="progress-bar review-domain-card__bar"><div class="progress-bar__fill ${fillCls(dpct)}" style="width:${dpct}%"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="review-filter-row">
+      <button class="review-filter-pill ${activeFilter==='all'?'active':''}" onclick="setFilter('all',this)">All ${total}</button>
+      <button class="review-filter-pill ${activeFilter==='wrong'?'active':''}" onclick="setFilter('wrong',this)">Wrong only ${total-correct}</button>
+    </div>
+
+    <div id="review-list"></div>
+  `;
+  renderList();
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.review-filter-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const list = activeFilter === 'wrong'
+    ? allAnswers.filter(a => !(a.correct === '1' || a.correct === 1))
+    : allAnswers;
+
+  document.getElementById('review-list').innerHTML = list.map(a => {
+    const q = a.question;
+    const isCorrect = a.correct === '1' || a.correct === 1;
+    const chosenLabel = a.chosen_answer;
+    const correctLabel = q.type === 'grid' ? (q.answer_value || q.answer) : q.answer;
+    return `
+    <div class="review-item">
+      <div class="review-item__mark ${isCorrect ? 'review-item__mark--correct' : 'review-item__mark--wrong'}">${isCorrect ? '✓' : '✗'}</div>
+      <div style="flex:1;">
+        ${stimulusHTML(q)}
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px;">${q.question}</div>
+        <div style="font-size:11px;color:var(--ink-3);">
+          Your answer: <strong>${chosenLabel || '—'}</strong> &nbsp;·&nbsp; Correct: <strong>${correctLabel}</strong>
+          &nbsp;·&nbsp; <span class="badge badge--muted">${(q.skill||q.domain||'').replace(/_/g,' ')}</span>
+        </div>
+        ${q.explanation ? `<div style="font-size:11px;color:var(--ink-2);margin-top:6px;line-height:1.55;">${q.explanation}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p class="text-muted" style="padding:20px 0;">Nothing to show.</p>';
+
+  renderMath(document.getElementById('review-list'));
+}
+
+init();
+</script>
+</body>
+</html>

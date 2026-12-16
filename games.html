@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Practise SAT Math through timed games, duels and skill ladders.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Games — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+    .game-card { display: flex; flex-direction: column; gap: 10px; }
+    .game-card__icon { font-size: 28px; }
+    .game-card__title { font-size: 17px; font-weight: 500; }
+    .game-card__desc { font-size: 13px; color: var(--ink-3); flex: 1; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main style="max-width: 960px; margin: 0 auto; padding: calc(var(--nav-h) + var(--s7)) var(--s6) var(--s8);">
+  <h1>Games</h1>
+  <p class="text-muted">Same question bank, different pressure. Free once you're signed in.</p>
+
+  <div class="game-grid" id="game-grid"></div>
+
+  <div class="signin-nudge" id="signin-nudge" style="display:none; margin-top:32px;">
+    <div>
+      <div style="font-size:14px;font-weight:500;margin-bottom:3px;">Sign in to play</div>
+      <div style="font-size:12px;color:var(--ink-3);">Games are free once you have an account — no wallet needed.</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <a href="login.html" class="btn btn--outline btn--sm">Sign in</a>
+      <a href="login.html?action=signup" class="btn btn--primary btn--sm">Create account</a>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('games.html');
+
+const isStudent = Auth.isStudent();
+document.getElementById('signin-nudge').style.display = isStudent ? 'none' : 'flex';
+
+const GAMES = [
+  {
+    icon: '⚡', title: 'Speed Round', href: 'game-speed.html',
+    desc: '90 seconds, 3 lives. Answer as many as you can before time or lives run out. Streaks earn bonus points.',
+  },
+  {
+    icon: '🪜', title: 'Skill Ladder', href: 'game-ladder.html',
+    desc: 'Starts easy. Every correct answer climbs a rung; every wrong answer drops one. 15 questions — how high can you get?',
+  },
+  {
+    icon: '⚔️', title: 'Head-to-head', href: 'game-duel.html',
+    desc: 'Challenge a classmate to the same set of questions. Whoever scores higher wins — ties go to whoever was faster.',
+  },
+];
+
+document.getElementById('game-grid').innerHTML = GAMES.map(g => `
+  <div class="card card--hover game-card">
+    <div class="game-card__icon">${g.icon}</div>
+    <div class="game-card__title">${g.title}</div>
+    <div class="game-card__desc">${g.desc}</div>
+    ${isStudent
+      ? `<a href="${g.href}" class="btn btn--primary btn--sm">Play</a>`
+      : `<a href="login.html" class="btn btn--outline btn--sm">Sign in to play</a>`}
+  </div>
+`).join('');
+</script>
+</body>
+</html>

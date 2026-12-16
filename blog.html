@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Notes, explainers and study strategy for SAT Math.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .blog-layout { max-width: 680px; margin: 0 auto; padding-top: 8px; }
+    .post-item {
+      padding: 24px 0; border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: start;
+    }
+    
+    @media (max-width: 600px) {
+      .post-item { grid-template-columns: 1fr; gap: 8px; }
+    }
+    .post-item:last-child { border-bottom: none; }
+    .post-item__date  { font-size: 11px; color: var(--ink-4); margin-bottom: 8px; }
+    .post-item__title { font-size: 16px; font-weight: 500; line-height: 1.35; margin-bottom: 8px; }
+    .post-item__title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .post-item__desc  { font-size: 13px; color: var(--ink-2); line-height: 1.65; }
+    .post-item__tags  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .post-item__arrow { color: var(--ink-4); font-size: 20px; padding-top: 4px; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="blog-layout">
+
+      <div style="margin-bottom:32px;">
+        <h2>Notes & blog</h2>
+        <p>SAT Math notes, class write-ups, and strategy posts. Free to read.</p>
+      </div>
+
+      <div id="post-list">
+        <div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('blog.html');
+
+loadTSV('data/notes.tsv').then(posts => {
+  const el = document.getElementById('post-list');
+  if (!posts.length) {
+    el.innerHTML = `
+      <p class="text-muted">No posts yet — write-ups go up as classes run.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+        <a href="practice.html" class="btn btn--outline btn--sm">Take the diagnostic</a>
+        <a href="flashcards.html" class="btn btn--outline btn--sm">Drill flashcards</a>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = posts.map(p => `
+    <div class="post-item">
+      <div>
+        <div class="post-item__date">${p.published_date}</div>
+        <div class="post-item__title"><a href="post.html?id=${p.id}">${p.title}</a></div>
+        <div class="post-item__desc">${p.summary}</div>
+        <div class="post-item__tags">
+          ${(p.tags||'').split(',').filter(Boolean).map(t => `<span class="badge badge--muted">${t.trim()}</span>`).join('')}
+        </div>
+      </div>
+      <a href="post.html?id=${p.id}" class="post-item__arrow"><i class="ti ti-arrow-right"></i></a>
+    </div>`).join('');
+});
+</script>
+</body>
+</html>

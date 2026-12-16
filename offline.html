@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="You are offline. Some SitThruSAT features need a connection.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You're offline — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <style>
+    .offline-wrap {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 32px 16px; gap: 12px;
+    }
+    .offline-icon { font-size: 40px; color: var(--ink-4); margin-bottom: 8px; }
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body>
+  <div class="offline-wrap">
+    <i class="ti ti-wifi-off offline-icon"></i>
+    <h2>You're offline</h2>
+    <p class="text-muted" style="max-width:360px;">This page hasn't been loaded before, so there's nothing cached to show. Practice, mocks, and anything needing live data need a connection — flashcards and pages you've already visited may still work.</p>
+    <button class="btn btn--primary" onclick="location.reload()" style="margin-top:8px;">Try again</button>
+  </div>
+</body>
+</html>

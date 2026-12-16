@@ -1,0 +1,20 @@
+name: Sync Razorpay payments
+on:
+  schedule: [{ cron: '*/5 * * * *' }]     # GitHub's minimum; may run a few minutes late
+  workflow_dispatch:
+
+concurrency: { group: payments, cancel-in-progress: false }
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install "psycopg[binary]"
+      - run: python scripts/razorpay-sync.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}

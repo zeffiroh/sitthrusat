@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Take a tutor-paced together-test alongside your cohort.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Together Test — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .together-shell { max-width: 640px; margin: 0 auto; padding-top: 32px; }
+    .status-bar {
+      display: flex; align-items:center; gap: 12px; padding: 12px 16px;
+      background: var(--paper-2); border-radius: var(--r-lg); margin-bottom: 28px;
+      border: 1px solid var(--border);
+    }
+    .live-dot { width:10px; height:10px; border-radius:50%; background:var(--green); animation: pulse 1.5s infinite; flex-shrink:0; }
+    .waiting-dot { width:10px; height:10px; border-radius:50%; background:var(--amber); flex-shrink:0; }
+    .together-progress { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:28px; }
+    .t-dot {
+      width:28px; height:28px; border-radius:var(--r-sm); border:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-size:11px; font-weight:600; color:var(--ink-3); background:var(--paper);
+    }
+    .t-dot.current   { border-color:var(--ink); color:var(--ink); background:var(--paper); }
+    .t-dot.answered  { background:var(--paper-3); color:var(--ink); }
+    .t-dot.correct   { background:var(--green-bg); border-color:var(--green-bd); color:var(--green); }
+    .t-dot.wrong     { background:var(--red-bg);   border-color:var(--red-bd);   color:var(--red); }
+
+    .waiting-screen, .ended-screen { text-align:center; padding:60px 20px; }
+    .waiting-screen i { font-size:40px; color:var(--ink-4); margin-bottom:16px; display:block; }
+    .answer-count { font-size:11px; color:var(--ink-4); text-align:right; margin-top:8px; }
+    
+    .cohort-dots { display:flex; gap:5px; margin-top:16px; flex-wrap:wrap; }
+    .cohort-dot {
+      width:9px; height:9px; border-radius:50%; background:var(--border);
+      transition: background .2s;
+    }
+    .cohort-dot.answered { background:var(--ink-3); }
+    .cohort-dot.correct  { background:var(--green); }
+    .cohort-dot.wrong    { background:var(--red); }
+
+    .wb-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; margin-top:14px; }
+    .wb-label { font-size:11px; color:var(--ink-4); padding:8px 10px; background:var(--paper-2); border-bottom:1px solid var(--border); }
+    #wb-view-canvas { pointer-events:none; display:block; } 
+    
+    .recap-score { font-size: 44px; font-weight: 500; letter-spacing: -.03em; }
+    @keyframes popIn { from { opacity:0; transform: scale(.9) translateY(6px); } to { opacity:1; transform: scale(1) translateY(0); } }
+    .recap-section { margin-top: 32px; }
+    .recap-section__label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-4); margin-bottom: 12px; }
+
+    .highlight-row { display:flex; gap:12px; flex-wrap:wrap; }
+    .highlight-card {
+      flex: 1; min-width: 150px; border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 14px 16px; background: var(--paper); opacity:0; animation: popIn .4s ease forwards;
+    }
+    .highlight-card__label { font-size: 10px; color: var(--ink-4); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+    .highlight-card__value { font-size: 13px; font-weight: 500; line-height:1.4; }
+
+    .recap-lb-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .recap-lb-table th { text-align:left; padding:6px 8px; font-size:11px; color:var(--ink-3); border-bottom:1px solid var(--border); font-weight:400; }
+    .recap-lb-table td { padding:8px; border-bottom:1px solid var(--border); }
+    .recap-lb-table tr.mine td { background: var(--amber-bg); }
+
+    .strength-card {
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 8px;
+      opacity: 0; animation: popIn .35s ease forwards;
+    }
+    .strength-card.mine { border-color: var(--amber-bd); background: var(--amber-bg); }
+    .strength-card__name { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+    .strength-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:5px; font-size:11px; }
+    .strength-bar-row__label { width: 84px; color: var(--ink-3); flex-shrink:0; }
+    .strength-bar-track { flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+    .strength-bar-fill { height:100%; border-radius:3px; width:0; transition: width .8s ease; }
+    .strength-bar-row__pct { width: 32px; text-align:right; color:var(--ink-3); flex-shrink:0; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="together-shell">
+
+            <div class="status-bar" id="status-bar">
+        <div class="waiting-dot" id="status-dot"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:500;" id="status-label">Waiting for tutor to start…</div>
+          <div style="font-size:11px;color:var(--ink-3);" id="status-sub"></div>
+        </div>
+        <span class="badge badge--muted" id="q-counter"></span>
+      </div>
+
+            <div class="together-progress" id="t-dots"></div>
+
+            <div id="main-area">
+        <div class="waiting-screen">
+          <i class="ti ti-users"></i>
+          <h3>Together test</h3>
+          <p class="text-muted" style="margin-top:8px;">Your tutor will start the session shortly. Stay on this page.</p>
+        </div>
+      </div>
+
+            <div class="wb-wrap" id="wb-wrap" style="display:none;">
+        <div class="wb-label">Tutor's whiteboard</div>
+        <canvas id="wb-view-canvas" width="560" height="300"></canvas>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('classes.html');
+
+const user = Auth.get();
+if (!user) { window.location.href = 'login.html'; }
+
+const params     = new URLSearchParams(location.search);
+const SESSION_ID = params.get('session') || params.get('id');
+const userCode   = user.code;
+
+if (!SESSION_ID) {
+  document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">No session ID. Join from the classes page.</p>';
+}
+
+let session    = null;
+let questions  = [];
+let answers    = {};
+let cohortAns  = {};
+let allSessionAnswers = [];
+let questionShownAt = null;
+let currentRenderedIdx = -1;
+
+const TT_SHEETS_URL = window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url') || '';
+
+let pollTimer = null;
+let wbLastUpdatedAt = null;
+
+function connect() {
+  if (!SESSION_ID || !TT_SHEETS_URL) return;
+  pollOnce();
+  pollTimer = setInterval(pollOnce, 3000);
+}
+
+async function pollOnce() {
+  try {
+    const idx = Number(session?.current_question_idx || 0);
+    const r = await fetch(`${TT_SHEETS_URL}?sheet=together_poll&session_id=${SESSION_ID}&question_idx=${idx}`);
+    const json = await r.json();
+    if (!json?.ok) { setStatus('Reconnecting…', '', 'amber'); return; }
+    if (!json.session) { setStatus('Waiting for tutor…', 'Session not created yet', 'amber'); return; }
+
+    const prevStatus = session?.status;
+    const prevIdx    = Number(session?.current_question_idx || 0);
+    session = json.session;
+
+    allSessionAnswers = json.answers || [];
+    cohortAns = {};
+    allSessionAnswers.forEach(a => {
+      const qi = Number(a.question_idx);
+      if (!cohortAns[qi]) cohortAns[qi] = {};
+      cohortAns[qi][a.student_code] = { correct: a.correct === '1' || a.correct === 1 };
+    });
+
+    if (session.status === 'completed') { showEnded(); return; }
+    if (session.status !== prevStatus || Number(session.current_question_idx) !== prevIdx) {
+      onSessionUpdate();
+    } else {
+      renderCohortDots(Number(session.current_question_idx));
+    }
+    pollWhiteboard(json.whiteboard);
+  } catch {
+    setStatus('Reconnecting…', '', 'amber');
+  }
+}
+
+function pollWhiteboard(row) {
+  const wrap = document.getElementById('wb-wrap');
+  if (!row || !row.scene_json) { wrap.style.display = 'none'; wbLastUpdatedAt = null; return; }
+  wrap.style.display = '';
+  if (row.updated_at === wbLastUpdatedAt) return;
+  wbLastUpdatedAt = row.updated_at;
+  if (!wbCanvas) wbCanvas = new fabric.Canvas('wb-view-canvas', { selection:false });
+  wbCanvas.loadFromJSON(row.scene_json, () => wbCanvas.renderAll());
+}
+let wbCanvas = null;
+
+function onSessionUpdate() {
+  if (!session) return;
+  if (session.status === 'waiting') {
+    setStatus('Waiting for tutor…', 'Session is ready', 'amber');
+    document.getElementById('main-area').innerHTML = `
+      <div class="waiting-screen">
+        <i class="ti ti-users"></i>
+        <h3>Session ready</h3>
+        <p class="text-muted">Tutor will start any moment.</p>
+      </div>`;
+    return;
+  }
+  if (session.status === 'completed') { showEnded(); return; }
+
+  setStatus('Live', `Question ${Number(session.current_question_idx)+1}`, 'green');
+  renderQuestion(Number(session.current_question_idx));
+  renderDots();
+}
+
+function setStatus(label, sub, color) {
+  document.getElementById('status-label').textContent = label;
+  document.getElementById('status-sub').textContent = sub;
+  const dot = document.getElementById('status-dot');
+  const colors = { green:'var(--green)', amber:'var(--amber)', red:'var(--red)' };
+  dot.style.background = colors[color] || 'var(--border)';
+  dot.className = color === 'green' ? 'live-dot' : 'waiting-dot';
+}
+
+function renderQuestion(idx) {
+  if (!questions.length) {
+    if (!questionsLoadFailed) { loadQuestionsAndRender(idx); return; }
+    document.getElementById('main-area').innerHTML =
+      '<p class="text-muted" style="text-align:center;padding:40px;">' +
+      'This session has no questions attached yet. Your tutor needs to pick a ' +
+      'quiz with questions in it — let them know.</p>';
+    return;
+  }
+  const q = questions[idx];
+  if (!q) { document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">Question not found.</p>'; return; }
+
+  if (idx !== currentRenderedIdx) { currentRenderedIdx = idx; questionShownAt = Date.now(); }
+
+  document.getElementById('q-counter').textContent = `${idx+1}/${questions.length}`;
+  const answered = answers[idx] !== undefined;
+  const choices  = parseChoices(q);
+  const isGrid   = isGridQuestion(q);
+  const correctKey = String(q.answer || '').trim().toUpperCase();
+
+  const answerHTML = isGrid
+    ? `<div>
+        <input type="text" class="spr-input" id="spr-input" aria-label="Your answer. Decimals and fractions accepted." inputmode="decimal" autocomplete="off" placeholder="0"
+          value="${answered ? (answers[idx].chosen ?? '') : ''}" ${answered ? 'disabled' : ''}
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitGridIn(${idx});}">
+        <div class="spr-hint">Enter your answer. Decimals and fractions accepted.</div>
+        ${!answered ? `<button class="btn btn--primary btn--sm" style="margin-top:12px;" onclick="submitGridIn(${idx})">Submit →</button>` : ''}
+      </div>`
+    : `<div class="q-choices">
+        ${choices.map(c => {
+          let cls = '';
+          if (answered) {
+            if (c.key === correctKey) cls = 'q-choice--reveal';
+            if (c.key === answers[idx].chosen) cls = answers[idx].correct ? 'q-choice--correct' : 'q-choice--wrong';
+          }
+          return `<button class="q-choice ${cls}" data-key="${c.key}" ${answered?'disabled':''} onclick="submitAnswer(${idx},'${c.key}')">
+            <span class="q-choice__key">${c.key}</span>
+            <span>${c.text}</span>
+          </button>`;
+        }).join('')}
+      </div>`;
+
+  document.getElementById('main-area').innerHTML = `
+    <div class="card">
+      <div style="font-size:11px;color:var(--ink-4);margin-bottom:14px;text-transform:uppercase;letter-spacing:.07em;">Question ${idx+1}</div>
+      ${stimulusHTML(q)}
+      <p class="q-stem">${q.question}</p>
+      ${answerHTML}
+      ${answered ? `
+        <div class="q-feedback q-feedback--${answers[idx].correct?'correct':'wrong'}" style="margin-top:16px;">
+          <strong>${answers[idx].correct?'✓ Correct':'✗ Incorrect'}</strong>
+          ${q.explanation?`<p style="margin-top:5px;font-size:12px;">${q.explanation}</p>`:''}
+        </div>` : ''}
+    </div>
+    <div style="margin-top:14px;">
+      <div style="font-size:11px;color:var(--ink-4);margin-bottom:6px;">Cohort responses</div>
+      <div class="cohort-dots" id="cohort-dots-${idx}"></div>
+    </div>`;
+  renderMath(document.getElementById('main-area'));
+  if (isGrid && !answered) setTimeout(() => document.getElementById('spr-input')?.focus(), 50);
+
+  renderCohortDots(idx);
+}
+
+function submitGridIn(idx) {
+  const val = document.getElementById('spr-input')?.value.trim() || '';
+  if (!val) { toast('Enter an answer first.', 'error'); return; }
+  submitAnswer(idx, val);
+}
+
+function renderCohortDots(idx) {
+  const el = document.getElementById(`cohort-dots-${idx}`);
+  if (!el) return;
+  const total = 7;
+  const ans   = cohortAns[idx] || {};
+  const dots  = Array.from({length:total}, (_,i) => {
+    const code = Object.keys(ans)[i];
+    const cls  = code ? (ans[code].correct ? 'correct' : 'wrong') : 'answered';
+    return `<div class="cohort-dot ${Object.keys(ans)[i]?cls:''}"></div>`;
+  });
+  el.innerHTML = dots.join('');
+}
+
+function submitAnswer(idx, key) {
+  const q = questions[idx];
+  if (!q || answers[idx] !== undefined) return;
+  const correct = checkAnswer(q, key);
+  const time_ms = questionShownAt ? Date.now() - questionShownAt : '';
+  answers[idx] = { chosen: key, correct };
+  renderQuestion(idx);
+  renderDots();
+  sheetsPost('insert', 'together_answers', {
+    id: 'TA' + Date.now(), session_id: SESSION_ID, student_code: userCode,
+    question_idx: idx, answer: key, correct: correct ? 1 : 0, timestamp: new Date().toISOString(), time_ms,
+  });
+  recordResponse(q.id, q.domain, q.skill, correct, 'together');
+}
+
+function renderDots() {
+  const total = questions.length || (session ? Number(session.total_questions)||0 : 0);
+  const idx   = session ? Number(session.current_question_idx) : 0;
+  document.getElementById('t-dots').innerHTML = Array.from({length:total}, (_,i) => {
+    let cls = '';
+    if (i === idx) cls = 'current';
+    else if (answers[i]?.correct === true)  cls = 'correct';
+    else if (answers[i]?.correct === false) cls = 'wrong';
+    else if (answers[i] !== undefined)      cls = 'answered';
+    return `<div class="t-dot ${cls}">${i+1}</div>`;
+  }).join('');
+}
+
+let resultRecorded = false;
+const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'Geometry', psda:'Data Analysis' };
+
+async function showEnded() {
+  clearInterval(pollTimer);
+  document.getElementById('wb-wrap').style.display = 'none';
+  setStatus('Ended', '', 'amber');
+
+  await ensureQuestionsLoaded();
+
+  let total, correct;
+  if (Object.keys(answers).length > 0) {
+    total = questions.length || Object.keys(answers).length;
+    correct = Object.values(answers).filter(a => a?.correct).length;
+  } else {
+    const mine = allSessionAnswers.filter(a => a.student_code === userCode);
+    total = mine.length;
+    correct = mine.filter(a => a.correct === '1' || a.correct === 1).length;
+  }
+
+  if (total > 0) recordCohortResult(correct, total);
+
+  document.getElementById('main-area').innerHTML = '<div style="text-align:center;padding:60px 20px;"><p class="text-muted">Building session recap…</p></div>';
+  buildRecap(correct, total);
+}
+
+async function recordCohortResult(score, total) {
+  if (resultRecorded) return;
+  resultRecorded = true;
+  if (!user?.code || user.code === 'guest' || !session?.quiz_id) return;
+  const existing = await loadTSV('data/cohort_results.tsv');
+  if (existing.some(r => r.quiz_id === session.quiz_id && r.student_code === user.code)) return;
+  const time_taken_sec = session.started_at ? Math.round((Date.now() - new Date(session.started_at).getTime()) / 1000) : '';
+  await sheetsPost('insert', 'cohort_results', {
+    id: 'CR' + Date.now(), quiz_id: session.quiz_id, student_code: user.code,
+    score, total, time_taken_sec, rank: '', completed_at: new Date().toISOString(),
+  });
+}
+
+async function buildRecap(myScore, myTotal) {
+  await new Promise(res => setTimeout(res, 1500));
+
+  const [results, students, responses] = await Promise.all([
+    loadTSV('data/cohort_results.tsv'),
+    loadTSV('data/students.tsv'),
+    loadTSV('data/responses.tsv'),
+  ]);
+  const nameOf = code => students.find(s => s.code === code)?.name || code;
+
+  const scoreByStudent = {};
+  allSessionAnswers.forEach(a => {
+    const s = scoreByStudent[a.student_code]
+      || (scoreByStudent[a.student_code] = { student_code: a.student_code, score: 0, answered: 0, time_ms: 0 });
+    s.answered++;
+    s.time_ms += Number(a.time_ms) || 0;
+    if (a.correct === '1' || a.correct === 1) s.score++;
+  });
+
+  const fromAnswers = Object.values(scoreByStudent).map(s => ({
+    student_code: s.student_code, score: s.score, total: myTotal,
+    time_taken_sec: Math.round(s.time_ms / 1000), partial: false,
+  }));
+
+  const seen = new Set(fromAnswers.map(r => r.student_code));
+  const fromResults = results
+    .filter(r => r.quiz_id === session?.quiz_id && !seen.has(r.student_code))
+    .map(r => ({ ...r, partial: true }));
+
+  const lb = [...fromAnswers, ...fromResults]
+    .sort((a, b) => Number(b.score) - Number(a.score) || Number(a.time_taken_sec) - Number(b.time_taken_sec))
+    .map((r, i) => ({ ...r, rank: i + 1, name: nameOf(r.student_code) }));
+
+  const correctTimed = allSessionAnswers.filter(a => (a.correct === '1' || a.correct === 1) && a.time_ms);
+  const fastest = correctTimed.length
+    ? correctTimed.reduce((best, a) => Number(a.time_ms) < Number(best.time_ms) ? a : best)
+    : null;
+
+  const perfect = lb.filter(r => Number(r.total) > 0 && Number(r.score) === Number(r.total));
+
+  let mostImproved = null;
+  lb.forEach(r => {
+    const hist = responses.filter(x => x.student_code === r.student_code && x.mode !== 'together');
+    if (hist.length < 5) return;
+    const histAcc = hist.filter(x => x.correct === '1' || x.correct === 1).length / hist.length;
+    const sessAcc = Number(r.score) / Math.max(Number(r.total), 1);
+    const delta = sessAcc - histAcc;
+    if (delta > 0 && (!mostImproved || delta > mostImproved.delta)) mostImproved = { name: r.name, delta };
+  });
+
+  const highlightCards = [];
+  if (fastest) highlightCards.push({ label:'Fastest correct answer', value:`${nameOf(fastest.student_code)} · ${(Number(fastest.time_ms)/1000).toFixed(1)}s` });
+  if (perfect.length) highlightCards.push({ label: perfect.length > 1 ? 'Perfect scores' : 'Perfect score', value: perfect.map(p => p.name).join(', ') });
+  if (mostImproved) highlightCards.push({ label:'Most improved', value:`${mostImproved.name} · +${Math.round(mostImproved.delta*100)}% vs. their average` });
+  if (lb[0]) highlightCards.push({ label:'Top score', value:`${lb[0].name} · ${lb[0].score}/${lb[0].total}` });
+
+  const byStudent = {};
+  allSessionAnswers.forEach(a => {
+    const q = questions[Number(a.question_idx)];
+    if (!q?.domain) return;
+    if (!byStudent[a.student_code]) byStudent[a.student_code] = {};
+    if (!byStudent[a.student_code][q.domain]) byStudent[a.student_code][q.domain] = { correct: 0, total: 0 };
+    byStudent[a.student_code][q.domain].total++;
+    if (a.correct === '1' || a.correct === 1) byStudent[a.student_code][q.domain].correct++;
+  });
+
+  document.getElementById('main-area').innerHTML = `
+    <div>
+      <div style="text-align:center;">
+        <p class="text-muted" style="margin-bottom:4px;">Session complete</p>
+        <div class="recap-score"><span id="recap-score-num">0</span>/${myTotal}</div>
+        <p class="text-muted">Your result</p>
+      </div>
+
+      ${highlightCards.length ? `
+      <div class="recap-section">
+        <div class="recap-section__label">Highlights</div>
+        <div class="highlight-row">
+          ${highlightCards.map((c, i) => `
+            <div class="highlight-card" style="animation-delay:${i * 90}ms;">
+              <div class="highlight-card__label">${c.label}</div>
+              <div class="highlight-card__value">${c.value}</div>
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+
+      <div class="recap-section">
+        <div class="recap-section__label">Class leaderboard — this session</div>
+        ${lb.length ? `
+        <table class="recap-lb-table">
+          <thead><tr><th>#</th><th>Student</th><th>Score</th></tr></thead>
+          <tbody>
+            ${lb.map(r => `<tr class="${r.student_code === userCode ? 'mine' : ''}">
+              <td>${r.rank}</td>
+              <td>${r.name}${r.student_code === userCode ? ' (you)' : ''}${r.partial ? ' <span class="text-xs text-muted" title="Some answers didn\'t reach the server">· partial</span>' : ''}</td>
+              <td>${r.score}/${r.total}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : '<p class="text-muted text-sm">Waiting for everyone’s results to sync in…</p>'}
+      </div>
+
+      <div class="recap-section">
+        <div class="recap-section__label">Strengths &amp; weaknesses — this session</div>
+        ${Object.keys(byStudent).length ? Object.entries(byStudent).map(([code, domains], i) => `
+          <div class="strength-card ${code === userCode ? 'mine' : ''}" style="animation-delay:${i * 70}ms;">
+            <div class="strength-card__name">${nameOf(code)}${code === userCode ? ' (you)' : ''}</div>
+            ${Object.entries(domains).map(([d, v]) => {
+              const pct = v.total ? Math.round(v.correct / v.total * 100) : 0;
+              const color = pct >= 70 ? 'var(--green)' : pct >= 55 ? 'var(--amber)' : 'var(--red)';
+              return `<div class="strength-bar-row">
+                <div class="strength-bar-row__label">${DOMAIN_LABELS[d] || d}</div>
+                <div class="strength-bar-track"><div class="strength-bar-fill" data-pct="${pct}" style="background:${color};"></div></div>
+                <div class="strength-bar-row__pct">${pct}%</div>
+              </div>`;
+            }).join('')}
+          </div>`).join('') : '<p class="text-muted text-sm">No answers recorded this session.</p>'}
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px;">
+        <a href="leaderboard.html" class="btn btn--outline">Full leaderboard</a>
+        <a href="classes.html" class="btn btn--primary">Back to classes</a>
+      </div>
+    </div>`;
+
+  animateCount(document.getElementById('recap-score-num'), myScore);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('.strength-bar-fill').forEach(el => { el.style.width = el.dataset.pct + '%'; });
+  }));
+}
+
+function animateCount(el, to, duration = 700) {
+  if (!el) return;
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now - start) / duration, 1);
+    el.textContent = Math.round(p * to);
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+async function ensureQuestionsLoaded() {
+  if (questions.length || !session?.quiz_id) return;
+  try {
+    const quizzes = await loadTSV('data/cohort_quizzes.tsv');
+    const quiz    = quizzes.find(q => q.id === session.quiz_id);
+    if (!quiz) return;
+    await loadQbankTSVs();
+    const ids = quiz.question_ids.split(',').map(s=>s.trim());
+    questions = selectQuestions({ ids });
+  } catch(e) {
+    console.warn('ensureQuestionsLoaded:', e);
+  }
+}
+
+let questionsLoadFailed = false;
+let questionsLoading = false;
+
+async function loadQuestionsAndRender(idx) {
+  if (questionsLoading) return;
+  questionsLoading = true;
+  try {
+    await ensureQuestionsLoaded();
+    if (!questions.length) questionsLoadFailed = true;
+  } finally {
+    questionsLoading = false;
+  }
+  renderDots();
+  renderQuestion(idx);
+}
+
+if (SESSION_ID && !TT_SHEETS_URL) {
+  document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">This site isn\'t connected to Sheets, so the live session can\'t sync. Ask your tutor to check the setup.</p>';
+} else {
+  connect();
+}
+</script>
+</body>
+</html>

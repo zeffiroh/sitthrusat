@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Your SitThruSAT dashboard: upcoming classes, progress, wallet and practice.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .dash-header {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+    }
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .dash-full  { grid-column: 1 / -1; }
+    .section-card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
+    
+    .progress-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    
+    .adaptive-card {
+      background: var(--ink); color: var(--paper);
+      border-radius: var(--r-lg); padding: 22px 24px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+    }
+    .adaptive-card h4 { color: var(--paper); margin-bottom: 8px; font-size:15px; }
+    .adaptive-card p  { color: rgba(255,255,255,.6); font-size:12px; line-height:1.6; }
+    .adaptive-skill-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+    
+    .class-list-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .class-list-item:last-child { border-bottom: none; }
+    .class-live-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--border-mid);
+    }
+    .class-live-dot.live { background: var(--green); animation: pulse 1.5s infinite; }
+    .class-live-dot.soon { background: var(--amber); }
+    
+    .wallet-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .wallet-history { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .ledger-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; }
+    .ledger-row span:last-child { font-weight: 500; }
+    .ledger-pos { color: var(--green); }
+    .ledger-neg { color: var(--red); }
+
+    @media (max-width: 900px) {
+      .dash-grid { grid-template-columns: 1fr; }
+      .dash-full { grid-column: 1; }
+      .progress-cards { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .progress-cards { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+        <div class="dash-header">
+      <div>
+        <h2 id="dash-greeting">Dashboard</h2>
+        <p id="dash-date" class="text-muted"></p>
+      </div>
+      <div id="dash-tier-badge"></div>
+    </div>
+
+        <div class="section-label dash-full" style="margin-bottom:12px;">Progress by domain</div>
+    <div class="progress-cards dash-full" id="progress-cards" style="margin-bottom:28px;"></div>
+
+    <div class="dash-grid">
+
+            <div style="display:flex;flex-direction:column;gap:20px;">
+
+                <div id="adaptive-section"></div>
+
+                <div class="section-card">
+          <div class="section-label" style="margin-bottom:14px;">What to work on next</div>
+          <div id="pathway-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+        </div>
+
+                <div class="section-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="section-label" style="margin-bottom:0;">Upcoming classes</div>
+            <a href="classes.html" class="text-sm text-muted">All classes →</a>
+          </div>
+          <div id="class-list"></div>
+        </div>
+
+      </div>
+
+            <div style="display:flex;flex-direction:column;gap:20px;">
+
+                <div class="section-card">
+          <div class="section-label" style="margin-bottom:14px;">Wallet</div>
+          <div class="wallet-card">
+            <div>
+              <div class="text-xs text-muted" style="margin-bottom:4px;">Available balance</div>
+              <div class="wallet-balance" id="wallet-balance">₹ —</div>
+            </div>
+            <a href="classes.html" class="btn btn--primary btn--sm">Book a class</a>
+          </div>
+          <div class="wallet-history" id="wallet-history">
+            <div class="skeleton skeleton--text skeleton--w85"></div>
+            <div class="skeleton skeleton--text skeleton--w70"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:14px;">
+            <button onclick="openRecharge()" class="btn btn--primary btn--sm btn--full">Top up wallet</button>
+            <button onclick="requestScholarship()" class="btn btn--ghost btn--sm btn--full">Scholarship</button>
+          </div>
+        </div>
+
+                <div class="section-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="section-label" style="margin-bottom:0;">Class recordings</div>
+            <a href="classes.html#recordings" class="text-sm text-muted">All →</a>
+          </div>
+          <div id="recording-strip"></div>
+        </div>
+
+                <div class="section-card">
+          <div class="section-label" style="margin-bottom:14px;">Your past together-tests</div>
+          <div id="my-past-sessions"><div class="skeleton skeleton--row"></div><div class="skeleton skeleton--row"></div></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+
+initNav('dashboard.html');
+
+const user = Auth.get();
+if (!user) { window.location.href = 'login.html'; }
+
+const isPaid = Auth.isPaid();
+const isStudent = Auth.isStudent();
+const userCode = user?.code || '';
+
+document.getElementById('dash-greeting').textContent = `Hey, ${user?.name?.split(' ')[0] || 'there'}`;
+document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-IN',
+  {weekday:'long',day:'numeric',month:'long'});
+document.getElementById('dash-tier-badge').innerHTML =
+  isPaid ? '<span class="badge badge--paid"><i class="ti ti-star"></i> Member</span>'
+         : '<span class="badge badge--student">Student</span>';
+
+const DOMAIN_META = [
+  { key:'algebra',       label:'Algebra',       icon:'ti-math-function' },
+  { key:'advanced_math', label:'Advanced math',  icon:'ti-chart-line' },
+  { key:'geometry',      label:'Geometry',       icon:'ti-triangle' },
+  { key:'psda',          label:'Data analysis',  icon:'ti-chart-bar' },
+];
+
+const progressCache = getProgressCache();
+
+function domainProgress(domain) {
+  let attempts = 0, correct = 0;
+  Object.values(progressCache).forEach(v => {
+    if (v.domain === domain) {
+      attempts += parseInt(v.attempts || 0);
+      correct  += parseInt(v.correct  || 0);
+    }
+  });
+  return attempts ? Math.round((correct/attempts)*100) : null;
+}
+
+const progress = getProgressCache();
+
+document.getElementById('progress-cards').innerHTML = DOMAIN_META.map(d => {
+  const pct = domainProgress(d.key);
+  const pctLabel = pct !== null ? `${pct}%` : '—';
+  const fillCls = pct >= 70 ? 'progress-bar__fill--good' : pct >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak';
+  const totalAttempts = Object.values(progress)
+    .filter(v => v.domain === d.key)
+    .reduce((sum,v) => sum + (parseInt(v.attempts)||0), 0);
+  return `
+  <div class="card">
+    <div class="progress-card">
+      <div class="progress-card__label"><i class="ti ${d.icon}" style="font-size:13px;vertical-align:-1px;margin-right:4px;"></i>${d.label}</div>
+      <div class="progress-card__pct">${pctLabel}</div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill ${fillCls}" style="width:${pct || 0}%"></div>
+      </div>
+      <div class="progress-card__meta">${pct !== null ? `${Object.values(progress).reduce((s,v)=>s+(parseInt(v.attempts)||0),0)} total attempts` : 'No data yet'}</div>
+    </div>
+  </div>`;
+}).join('');
+
+const adaptiveEl = document.getElementById('adaptive-section');
+if (isPaid) {
+  const progressRows = Object.entries(progress).map(([skill,v]) => ({ skill, ...v }));
+  const weak = progressRows
+    .filter(r => parseInt(r.attempts)>=3 && (parseInt(r.correct)/parseInt(r.attempts))<0.65)
+    .sort((a,b) => (parseInt(a.correct)/parseInt(a.attempts))-(parseInt(b.correct)/parseInt(b.attempts)))
+    .slice(0,3);
+
+  adaptiveEl.innerHTML = `
+  <div class="adaptive-card">
+    <div>
+      <h4>Today's set</h4>
+      <p>12 questions from your weakest skills. Same all day.</p>
+      ${weak.length ? `<div class="adaptive-skill-tags">
+        ${weak.map(w=>`<span class="badge" style="background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);">${w.skill.replace(/_/g,' ')}</span>`).join('')}
+      </div>` : '<p style="margin-top:8px;font-size:11px;color:rgba(255,255,255,.4);">Complete sectionals to unlock personalised sets</p>'}
+    </div>
+    <a href="quiz.html?mode=adaptive&count=12" class="btn btn--outline" style="border-color:rgba(255,255,255,.3);color:var(--paper);white-space:nowrap;flex-shrink:0;">
+      Start →
+    </a>
+  </div>`;
+} else {
+  adaptiveEl.innerHTML = `
+  <div class="card" style="border:1px dashed var(--border);">
+    <div class="section-label" style="margin-bottom:8px;">Today's adaptive set <span class="badge badge--paid" style="margin-left:6px;">Members</span></div>
+    <p class="text-sm text-muted">Personalised question sets built from your weak skills. Unlock with a membership.</p>
+    <a href="pricing.html" class="btn btn--primary btn--sm" style="margin-top:12px;">See pricing</a>
+  </div>`;
+}
+
+const pathwayEl = document.getElementById('pathway-list');
+const progressRows2 = Object.entries(progress).map(([skill,v]) => ({ skill, ...v }));
+const weakSkills = progressRows2
+  .filter(r => parseInt(r.attempts)>=3)
+  .sort((a,b) => (parseInt(a.correct)/parseInt(a.attempts))-(parseInt(b.correct)/parseInt(b.attempts)))
+  .slice(0,4);
+
+if (weakSkills.length) {
+  pathwayEl.innerHTML = weakSkills.map((w,i) => {
+    const pct = Math.round((parseInt(w.correct)/parseInt(w.attempts))*100);
+    const isActive = i === 0;
+    return `
+    <div class="pathway-step">
+      <div class="pathway-step__num ${isActive?'pathway-step__num--active':'pathway-step__num--locked'}">${i+1}</div>
+      <div class="pathway-step__body">
+        <div class="pathway-step__title">${w.skill.replace(/_/g,' ')}</div>
+        <div class="pathway-step__sub">${pct}% accuracy · ${w.attempts} attempts</div>
+        ${isActive && isPaid
+          ? `<a href="quiz.html?mode=drill&skill=${w.skill}&count=10" class="btn btn--primary btn--sm" style="margin-top:8px;">Drill →</a>`
+          : isActive
+          ? `<a href="practice.html" class="btn btn--outline btn--sm" style="margin-top:8px;">Practice</a>`
+          : ''}
+      </div>
+    </div>`;
+  }).join('');
+} else {
+  pathwayEl.innerHTML = '<p class="text-sm text-muted">Complete a sectional or diagnostic to see your pathway.</p>';
+}
+
+loadTSV('data/classes.tsv').then(classes => {
+  const mine = classes.filter(c =>
+    c.student_codes.split(',').map(s=>s.trim()).includes(userCode) && c.status !== 'done'
+  ).slice(0,3);
+
+  const classEl = document.getElementById('class-list');
+  if (!mine.length) {
+    classEl.innerHTML = '<p class="text-sm text-muted">No upcoming classes. <a href="classes.html">Book one →</a></p>';
+    return;
+  }
+
+  const now = new Date();
+  classEl.innerHTML = mine.map(cls => {
+    const start = new Date(`${cls.date}T${cls.start_time}:00`);
+    const isLive = now >= start && now <= new Date(`${cls.date}T${cls.end_time}:00`);
+    const isSoon = now >= new Date(start - 15*60*1000) && !isLive;
+    return `
+    <div class="class-list-item">
+      <div class="class-live-dot ${isLive?'live':isSoon?'soon':''}"></div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:500;">${cls.title}</div>
+        <div style="font-size:11px;color:var(--ink-3);">${cls.date} · ${cls.start_time}</div>
+      </div>
+      ${isLive || isSoon
+        ? `<a href="${cls.meet_link}" target="_blank" class="btn btn--success btn--sm"><i class="ti ti-video"></i> Join</a>`
+        : `<span class="text-xs text-muted">Join opens 15 min before</span>`}
+    </div>`;
+  }).join('');
+
+  const recorded = classes.filter(c =>
+    c.student_codes.split(',').map(s=>s.trim()).includes(userCode) &&
+    c.status === 'done' && c.recording_yt_id
+  ).slice(0,2);
+
+  const recEl = document.getElementById('recording-strip');
+  if (!recorded.length) {
+    recEl.innerHTML = '<p class="text-sm text-muted">Recordings appear here after each class.</p>';
+  } else {
+    recEl.innerHTML = recorded.map(cls => `
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:500;margin-bottom:6px;">Class ${cls.lecture_index} — ${cls.title}</div>
+        <div style="position:relative;width:100%;padding-bottom:56.25%;background:var(--ink);border-radius:var(--r-md);overflow:hidden;">
+          <iframe style="position:absolute;inset:0;width:100%;height:100%;border:none;"
+            src="https://www.youtube.com/embed/${cls.recording_yt_id}"
+            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+            allowfullscreen loading="lazy"></iframe>
+        </div>
+      </div>`).join('');
+  }
+});
+
+async function loadWallet() {
+  const balance = await getWalletBalance();
+  document.getElementById('wallet-balance').textContent = `₹ ${balance.toLocaleString('en-IN')}`;
+  document.getElementById('wallet-balance').style.color = balance > 0 ? 'var(--green)' : 'var(--red)';
+
+  const ledger = await loadTSV('data/wallet_ledger.tsv', { filter: { student_code: user.code } });
+  if (loadFailed(ledger)) {
+    document.getElementById('wallet-balance').textContent = '—';
+    document.getElementById('wallet-balance').style.color = 'var(--ink-3)';
+    document.getElementById('wallet-history').innerHTML =
+      `<p class="text-sm" style="color:var(--red);">Couldn't load your wallet.
+        <button class="btn btn--sm btn--outline" style="margin-left:8px;"
+          onclick="invalidateTSV('data/wallet_ledger.tsv');loadWallet();">Retry</button></p>`;
+    return;
+  }
+  const mine = ledger
+    .filter(r => r.student_code === userCode)
+    .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
+    .slice(0, 4);
+  document.getElementById('wallet-history').innerHTML = mine.length ? mine.map(row => `
+    <div class="ledger-row">
+      <span class="text-muted">${row.reason || row.type}${row.status === 'pending' ? ' — pending' : ''}</span>
+      <span style="display:flex;align-items:center;gap:8px;">
+        ${row.type !== 'debit' && row.status === 'confirmed' ? `<a href="receipt.html?id=${row.id}" target="_blank" class="text-xs" style="color:var(--ink-3);">Receipt</a>` : ''}
+        <span class="${row.type === 'debit' ? 'ledger-neg' : 'ledger-pos'}">
+          ${row.type === 'debit' ? '−' : '+'} ₹ ${Number(row.amount || 0).toLocaleString('en-IN')}
+        </span>
+      </span>
+    </div>`).join('') : '<p class="text-sm text-muted">No transactions yet.</p>';
+}
+loadWallet();
+
+function requestScholarship() {
+  pendingEnqueue({ type:'scholarship_request', student_code: userCode });
+  toast('Scholarship request sent.', 'success');
+}
+
+(async () => {
+  const [myAnswers, sessions, quizzes] = await Promise.all([
+    loadTSV('data/together_answers.tsv'),
+    loadTSV('data/together_sessions.tsv'),
+    loadTSV('data/cohort_quizzes.tsv'),
+  ]);
+  const mySessionIds = [...new Set(myAnswers.filter(a => a.student_code === userCode).map(a => a.session_id))];
+  const mine = sessions
+    .filter(s => mySessionIds.includes(s.id) && s.status === 'completed')
+    .sort((a, b) => (b.ended_at || '').localeCompare(a.ended_at || ''));
+
+  const el = document.getElementById('my-past-sessions');
+  if (!mine.length) { el.innerHTML = '<p class="text-muted text-sm">No together-tests yet.</p>'; return; }
+
+  el.innerHTML = mine.map(s => {
+    const quiz = quizzes.find(q => q.id === s.quiz_id);
+    return `
+    <div class="class-list-item">
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:500;">${quiz?.title || s.quiz_id}</div>
+        <div class="text-xs text-muted">${(s.ended_at || '').slice(0,10)}</div>
+      </div>
+      <a href="together.html?session=${s.id}" class="btn btn--outline btn--sm">View recap</a>
+    </div>`;
+  }).join('');
+})();
+</script>
+</body>
+</html>

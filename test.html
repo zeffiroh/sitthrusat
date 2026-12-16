@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="A full digital-SAT-style Math mock: 44 questions across two modules.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mock Test — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>    
+    * { box-sizing: border-box; margin:0; padding:0; }
+
+    .test-shell {
+      display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+      font-family: var(--font-sans);
+    }
+    
+    .test-bar {
+      height: 48px; background: var(--ink); color: var(--paper);
+      display: flex; align-items: center; padding: 0 20px; gap: 20px;
+      flex-shrink: 0; z-index: 10;
+    }
+    .test-bar__title { font-size: 13px; font-weight: 500; flex: 1; }
+    .test-bar__module { font-size: 12px; color: rgba(255,255,255,.5); }
+    .test-bar__timer {
+      font-family: var(--font-mono); font-size: 18px; font-weight: 500;
+      letter-spacing: -.01em; min-width: 70px; text-align: center;
+    }
+    .test-bar__timer.warn { color: #fbbf24; }
+    .test-bar__timer.crit { color: #f87171; }
+    .test-bar__qcount { font-size: 12px; color: rgba(255,255,255,.5); }
+    
+    .test-body {
+      display: grid; grid-template-columns: 1fr 1fr;
+      flex: 1; overflow: hidden;
+    }
+    .test-pane {
+      overflow-y: auto; padding: 32px 28px;
+      border-right: 1px solid var(--border);
+    }
+    .test-pane:last-child { border-right: none; }
+    .test-pane--left  { background: var(--paper); }
+    .test-pane--right { background: var(--paper-2); }
+    
+    .ref-section-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+      color: var(--ink-3); margin-bottom: 12px; font-weight: 500;
+    }
+    .ref-content {
+      font-size: 13px; line-height: 1.8; color: var(--ink-2);
+    }
+    .ref-content table {
+      border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 12px;
+    }
+    .ref-content td, .ref-content th {
+      border: 1px solid var(--border); padding: 6px 10px;
+    }
+    .ref-content th { background: var(--paper-2); font-weight: 500; }
+    .ref-formula { font-family: var(--font-mono); background: var(--paper-2); padding: 10px 14px; border-radius: 6px; margin: 8px 0; font-size: 12px; }
+    .ref-figure { display: flex; justify-content: center; margin: 16px 0; }
+    
+    .ref-tab-row { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .ref-tab {
+      padding: 7px 14px; font-size: 12px; border: none; background: none;
+      cursor: pointer; border-bottom: 2px solid transparent; color: var(--ink-3);
+      transition: all .12s; margin-bottom:-1px;
+    }
+    .ref-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+    
+    .q-header { margin-bottom: 24px; }
+    .q-header__num { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+    .q-stem { font-size: 14px; line-height: 1.75; color: var(--ink); margin-bottom: 22px; }
+    .q-choices { display: flex; flex-direction: column; gap: 8px; }
+    .q-choice {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px; border: 1.5px solid var(--border);
+      border-radius: 8px; cursor: pointer; background: var(--paper);
+      font-size: 13px; line-height: 1.55; transition: all .1s; text-align:left;
+      width: 100%;
+    }
+    .q-choice:hover:not(:disabled) { border-color: var(--border-mid); background: var(--paper); }
+    .q-choice.selected  { border-color: var(--ink); background: var(--paper); }
+    .q-choice.correct   { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .q-choice.wrong     { border-color: var(--red);   background: var(--red-bg);   color: var(--red); }
+    .q-choice.reveal    { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .q-choice__key { font-weight: 600; width: 20px; flex-shrink:0; margin-top:1px; opacity:.6; }
+    
+    .spr-input {
+      width: 120px; font-size: 20px; font-family: var(--font-mono);
+      text-align: center; padding: 10px; border: 2px solid var(--border-field);
+      border-radius: 8px; outline: none; margin-top: 8px;
+    }
+    .spr-input:focus { border-color: var(--ink); }
+    .spr-hint { font-size: 11px; color: var(--ink-4); margin-top: 6px; }
+    
+    .q-explanation {
+      margin-top: 20px; padding: 14px 16px; border-radius: 8px; font-size: 13px; line-height: 1.65;
+    }
+    .q-explanation--correct { background: var(--green-bg); border: 1px solid var(--green-bd); }
+    .q-explanation--wrong   { background: var(--red-bg);   border: 1px solid var(--red-bd); }
+    
+    .test-bottom {
+      height: 56px; background: var(--paper); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; flex-shrink: 0;
+    }
+    .q-dot-grid { display: flex; gap: 4px; flex-wrap: wrap; max-width: 500px; }
+    .q-dot {
+      width: 26px; height: 26px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); color: var(--ink-3); background: var(--paper);
+      transition: all .1s;
+    }
+    .q-dot.current  { border-color: var(--ink); color: var(--ink); background: var(--paper); }
+    .q-dot.answered { background: var(--paper-3); color: var(--ink); border-color: var(--border-mid); }
+    .q-dot.correct  { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+    .q-dot.wrong    { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+    .q-dot.flagged  { border-color: var(--amber); color: var(--amber); }
+    
+    .break-screen, .results-screen, .loading-screen, .start-screen {
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; gap: 20px; padding: 40px; text-align: center;
+    }
+    .break-screen.active, .results-screen.active, .loading-screen.active, .start-screen.active { display: flex; }
+    
+    .mode-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      width: 100%; max-width: 680px; margin-top: 4px;
+    }
+    .mode-card {
+      border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 22px 20px; text-align: left; background: var(--paper);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .mode-card--primary { border-color: var(--ink); }
+    .mode-card__tag {
+      font-size: 10px; text-transform: uppercase; letter-spacing: .1em;
+      color: var(--ink-3); font-weight: 500;
+    }
+    .mode-card__h { font-size: 17px; font-weight: 500; margin: 0; }
+    .mode-card__list {
+      list-style: none; padding: 0; margin: 0 0 4px;
+      display: flex; flex-direction: column; gap: 8px; flex: 1;
+    }
+    .mode-card__list li {
+      font-size: 12.5px; line-height: 1.55; color: var(--ink-2);
+      padding-left: 16px; position: relative;
+    }
+    .mode-card__list li::before {
+      content: '·'; position: absolute; left: 4px; color: var(--ink-4); font-weight: 700;
+    }
+    .mode-card__note { font-size: 11.5px; color: var(--ink-3); margin: 0; }
+    .resume-box {
+      border: 1px solid var(--amber-bd); background: var(--amber-bg);
+      border-radius: var(--r-md); padding: 14px 18px; max-width: 680px;
+      width: 100%; text-align: left; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+    
+    .results-score-big { font-size: 64px; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
+    .results-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin: 24px 0; width: 100%; max-width: 640px; }
+    .results-domain-card {
+      padding: 16px; border: 1px solid var(--border); border-radius: var(--r-lg);
+      text-align: left;
+    }
+    .results-domain-card__pct { font-size: 24px; font-weight: 500; }
+    .results-domain-card__label { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+    .results-domain-card__bar { margin-top: 10px; }
+    
+    .flag-btn {
+      background: none; border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--ink-3);
+      display: flex; align-items: center; gap: 5px; transition: all .12s;
+    }
+    .flag-btn.flagged { border-color: var(--amber); color: var(--amber); }
+    .flag-btn:hover { border-color: var(--border-mid); color: var(--ink); }
+    
+    .ref-toggle { display: none; }
+    @media (max-width: 768px) {
+      .ref-toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; padding: 10px 14px; font-size: 12px; cursor: pointer;
+        background: var(--paper-2); border: none; border-bottom: 1px solid var(--border);
+        color: var(--ink-2); font-family: inherit;
+      }
+      .ref-toggle__chev { transition: transform .18s; }
+      .test-pane--left.collapsed .ref-toggle__chev { transform: rotate(-90deg); }
+      .test-pane--left { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+      .test-pane--left .ref-scroll { padding: 16px 20px; overflow-y: auto; flex: 1; }
+      .test-pane--left.collapsed { }
+      .test-pane--left.collapsed .ref-scroll { display: none; }
+      .test-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .test-pane--left { max-height: 40vh; }
+      .results-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-screen active" id="loading-screen">
+  <div style="font-size:14px;color:var(--ink-2);">Loading test…</div>
+</div>
+
+<div class="start-screen" id="start-screen">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);">Full mock</div>
+  <h2 style="margin-bottom:2px;">44 questions · 2 modules</h2>
+  <p style="max-width:460px;color:var(--ink-2);line-height:1.7;margin-bottom:8px;">
+    Pick how you want to sit it. You can take a practice run as often as you like.
+  </p>
+
+  <div id="resume-banner" style="display:none;"></div>
+
+  <div class="mode-grid">
+    <div class="mode-card">
+      <div class="mode-card__tag">Practice</div>
+      <h3 class="mode-card__h">Learn as you go</h3>
+      <ul class="mode-card__list">
+        <li>Answer is revealed after each question, with the full working</li>
+        <li>No time limit — the clock counts up so you can still pace yourself</li>
+        <li>Doesn't appear on your score trend</li>
+        <li>Free, unlimited</li>
+      </ul>
+      <button class="btn btn--outline btn--lg" style="width:100%;" onclick="startMock('practice')">Start practice run</button>
+    </div>
+
+    <div class="mode-card mode-card--primary">
+      <div class="mode-card__tag">Test</div>
+      <h3 class="mode-card__h">Real exam conditions</h3>
+      <ul class="mode-card__list">
+        <li>No feedback until both modules are scored</li>
+        <li>Change or clear any answer until you end the module</li>
+        <li>35 minutes per module, auto-submits at zero</li>
+        <li>Counts on your score trend · <b id="mode-cost" data-price="mock"></b></li>
+      </ul>
+      <button class="btn btn--primary btn--lg" style="width:100%;" onclick="startMock('test')" id="start-test-btn">Start the mock</button>
+      <p class="mode-card__note" id="test-gate-note"></p>
+    </div>
+  </div>
+
+  <a href="practice.html" class="btn btn--ghost btn--sm" style="margin-top:4px;">← Back to practice</a>
+</div>
+
+<div class="break-screen" id="break-screen">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);">Module 1 complete</div>
+  <h2 id="break-title">Ready for Module 2?</h2>
+  <p style="max-width:440px;color:var(--ink-2);line-height:1.7;" id="break-desc">
+    Module 2 adapts to your Module 1 performance. The difficulty is set — there's no going back.
+  </p>
+  <div style="display:flex;gap:10px;margin-top:8px;">
+    <button class="btn btn--primary btn--lg" onclick="startModule2()">Start Module 2 →</button>
+  </div>
+  <p style="font-size:12px;color:var(--ink-4);">Module 2 time: 35 minutes</p>
+</div>
+
+<div class="results-screen" id="results-screen">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);" id="res-eyebrow">Test complete</div>
+  <div class="results-score-big" id="res-score">—</div>
+  <div id="res-label" style="color:var(--ink-2);font-size:15px;"></div>
+  <div class="results-grid" id="res-domain-grid"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+    <a href="practice.html" class="btn btn--outline">Back to practice</a>
+    <a href="dashboard.html" class="btn btn--primary">View dashboard</a>
+  </div>
+  <div id="res-review" style="max-width:680px;margin-top:32px;text-align:left;width:100%;"></div>
+</div>
+
+<div class="test-shell" id="test-shell" style="display:none;">
+
+    <div class="test-bar">
+    <div class="test-bar__title">SitThruSAT Mock <span id="bar-mock-id"></span></div>
+    <div class="test-bar__module" id="bar-module">Math — Module 1</div>
+    <div class="test-bar__timer" id="bar-timer">35:00</div>
+    <div class="test-bar__qcount" id="bar-qcount"></div>
+  </div>
+
+    <div class="test-body">
+
+        <div class="test-pane test-pane--left collapsed" id="left-pane">
+      <button class="ref-toggle" id="ref-toggle" onclick="toggleRefPane()" aria-expanded="false" aria-controls="ref-scroll">
+        <span id="ref-toggle-label">Formulas &amp; directions</span>
+        <span class="ref-toggle__chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="ref-scroll" id="ref-scroll">
+      <div class="ref-tab-row">
+        <button class="ref-tab active" onclick="showRef('formulas')">Formulas</button>
+        <button class="ref-tab" onclick="showRef('directions')" id="tab-directions">Directions</button>
+        <button class="ref-tab" id="tab-context" style="display:none;" onclick="showRef('context')">Context</button>
+      </div>
+      <div id="ref-formulas" class="ref-content">
+        <div class="ref-section-label">Reference — SAT Math Formulas</div>
+        <div class="ref-formula">Circle: A = πr²  |  C = 2πr</div>
+        <div class="ref-formula">Arc length = (θ/360) · 2πr  |  Sector area = (θ/360) · πr²</div>
+        <div class="ref-formula">Rectangle: A = lw  |  P = 2(l+w)</div>
+        <div class="ref-formula">Triangle: A = ½bh</div>
+        <div class="ref-formula">Pythagorean: a² + b² = c²</div>
+        <div class="ref-formula">Special right: 30-60-90 → sides 1, √3, 2  |  45-45-90 → sides 1, 1, √2</div>
+        <div class="ref-formula">Cylinder: V = πr²h</div>
+        <div class="ref-formula">Cone: V = ⅓πr²h</div>
+        <div class="ref-formula">Sphere: V = (4/3)πr³  |  SA = 4πr²</div>
+        <div class="ref-formula">Rectangular prism: V = lwh</div>
+        <div class="ref-formula">Quadratic formula: x = (−b ± √(b²−4ac)) / 2a</div>
+        <div class="ref-formula">Slope: m = (y₂−y₁)/(x₂−x₁)  |  y = mx + b</div>
+        <div class="ref-formula">Vertex of parabola: x = −b/(2a)</div>
+        <div class="ref-formula">Distance: d = √((x₂−x₁)² + (y₂−y₁)²)</div>
+        <div class="ref-formula">sin θ = opp/hyp  |  cos θ = adj/hyp  |  tan θ = opp/adj</div>
+        <div style="margin-top:16px;font-size:11px;color:var(--ink-4);">The number of degrees in a circle is 360. The number of radians is 2π.</div>
+      </div>
+      <div id="ref-directions" class="ref-content" style="display:none;">
+        <div class="ref-section-label">Directions</div>
+        <p style="font-size:13px;line-height:1.75;">
+          The questions in this section address a number of important math skills.<br><br>
+          Use of a calculator is allowed for all questions.<br><br>
+          Unless otherwise indicated:
+        </p>
+        <ul style="font-size:13px;line-height:2;margin:12px 0 0 18px;color:var(--ink-2);">
+          <li>All variables and expressions represent real numbers.</li>
+          <li>Figures provided are drawn to scale.</li>
+          <li>All figures lie in a plane.</li>
+          <li>The domain of a given function f is the set of all real numbers x for which f(x) is a real number.</li>
+        </ul>
+        <p style="font-size:13px;margin-top:14px;color:var(--ink-2);">
+          For multiple-choice questions, solve each problem and choose the best answer. For student-produced response (grid-in) questions, solve each problem and enter your answer.
+        </p>
+      </div>
+      <div id="ref-context" class="ref-content" style="display:none;">
+              </div>
+      </div>
+    </div>
+
+        <div class="test-pane test-pane--right" id="right-pane">
+      <div class="q-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div class="q-header__num" id="q-num">Question 1</div>
+          <button class="flag-btn" id="flag-btn" onclick="toggleFlag()">
+            <i class="ti ti-flag"></i> Flag for review
+          </button>
+        </div>
+      </div>
+      <div id="q-body"></div>
+    </div>
+
+  </div>
+
+    <div class="test-bottom">
+    <div class="q-dot-grid" id="q-dot-grid"></div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn--outline btn--sm" id="prev-btn" onclick="goDir(-1)">
+        <i class="ti ti-arrow-left"></i> Previous
+      </button>
+      <button class="btn btn--primary btn--sm" id="next-btn" onclick="goDir(1)">
+        Next <i class="ti ti-arrow-right"></i>
+      </button>
+      <button class="btn btn--outline btn--sm" id="end-btn" onclick="confirmEnd()" style="display:none;">
+        End module
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div id="confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999;display:none;align-items:center;justify-content:center;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--paper);border-radius:14px;padding:28px;max-width:400px;width:90%;box-shadow:var(--shadow-md);">
+    <h3 style="margin-bottom:10px;">End this module?</h3>
+    <p style="font-size:13px;color:var(--ink-2);margin-bottom:20px;" id="confirm-msg">You have unanswered questions. You cannot return to this module once you end it.</p>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn--primary" onclick="endModule()">End module</button>
+      <button class="btn btn--outline" onclick="document.getElementById('confirm-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+'use strict';
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const m = document.getElementById('confirm-modal');
+  if (m && m.style.display !== 'none') m.style.display = 'none';
+});
+
+const p = new URLSearchParams(location.search);
+const MODE = p.get('mode') || 'mock';
+
+let module1Qs    = [];
+let module2Qs    = [];
+let currentModule = 1;
+let mockPool     = [];
+let mockUsedIds  = null;
+let mockSeed     = 0;
+let m2Harder     = null;
+let mockAttemptId = null;
+let questions     = [];
+let current       = 0;
+let answers       = {};
+let flags         = new Set();
+let timeLeft      = 35 * 60;
+let timerInterval = null;
+let m1Score       = null;
+let allAnswers    = {};
+
+let MOCK_MODE = 'test';
+const isPractice = () => MOCK_MODE === 'practice';
+const MOCK_COST  = PRICES.mock;
+let elapsed = 0;
+
+const RESUME_KEY = 'sts_mock_inprogress';
+function saveProgress() {
+  if (!mockAttemptId) return;
+  try {
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({
+      v: 1, mode: MOCK_MODE, attemptId: mockAttemptId, seed: mockSeed,
+      currentModule, current, answers, allAnswers,
+      flags: [...flags], timeLeft, elapsed, m1Score, m2Harder,
+      savedAt: Date.now(),
+    }));
+  } catch (e) { }
+}
+function clearProgress() { try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {} }
+function readProgress() {
+  try {
+    const raw = sessionStorage.getItem(RESUME_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return (s && s.v === 1 && s.seed) ? s : null;
+  } catch (e) { return null; }
+}
+
+window.addEventListener('beforeunload', (e) => {
+  if (!timerInterval || !mockAttemptId) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'Geometry', psda:'Data Analysis' };
+
+async function init() {
+  await loadQbankTSVs();
+
+  if (!allQuestions().length) {
+    document.getElementById('loading-screen').innerHTML =
+      `<p class="text-muted">Couldn't load the question bank.</p>
+       <button class="btn btn--primary" style="margin-top:12px;" onclick="location.reload()">Retry</button>`;
+    return;
+  }
+
+  document.getElementById('loading-screen').classList.remove('active');
+  document.getElementById('bar-mock-id').textContent = localDate();
+
+  const gateNote = document.getElementById('test-gate-note');
+  const startBtn = document.getElementById('start-test-btn');
+  if (Auth.isGuest()) {
+    startBtn.disabled = true;
+    gateNote.innerHTML = `<a href="login.html">Sign in</a> to sit a scored mock. Practice runs are open to everyone.`;
+  } else if (!Auth.isPaid()) {
+    startBtn.disabled = true;
+    gateNote.innerHTML = `Add credit to your wallet to sit a scored mock — <a href="#" onclick="openRecharge();return false;">top up</a>. Practice runs are free.`;
+  } else {
+    const bal = await getWalletBalance();
+    if (bal < MOCK_COST) {
+      startBtn.disabled = true;
+      gateNote.innerHTML = `Your balance is ₹${bal.toLocaleString('en-IN')} — a scored mock costs ₹${MOCK_COST}. <a href="#" onclick="openRecharge();return false;">Top up</a>.`;
+    } else {
+      gateNote.textContent = `Balance ₹${bal.toLocaleString('en-IN')} · ₹${MOCK_COST} is debited when Module 1 starts.`;
+    }
+  }
+
+  offerResume();
+  document.getElementById('start-screen').classList.add('active');
+}
+
+function offerResume() {
+  const s = readProgress();
+  const banner = document.getElementById('resume-banner');
+  if (!s) { banner.style.display = 'none'; return; }
+  const mins = Math.max(1, Math.round((Date.now() - s.savedAt) / 60000));
+  const answered = Object.keys(s.answers || {}).length + Object.keys(s.allAnswers || {}).length;
+  banner.style.display = '';
+  banner.innerHTML = `
+    <div class="resume-box">
+      <div>
+        <div style="font-size:13px;font-weight:500;">You have an unfinished ${s.mode === 'practice' ? 'practice run' : 'mock'}</div>
+        <div style="font-size:12px;color:var(--ink-2);margin-top:2px;">
+          Module ${s.currentModule} · ${answered} answered · left ${mins} minute${mins > 1 ? 's' : ''} ago
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button class="btn btn--sm btn--outline" onclick="discardResume()">Discard</button>
+        <button class="btn btn--sm btn--primary" onclick="resumeMock()">Resume</button>
+      </div>
+    </div>`;
+}
+function discardResume() { clearProgress(); offerResume(); }
+
+function resumeMock() {
+  const s = readProgress();
+  if (!s) return;
+  MOCK_MODE     = s.mode;
+  mockAttemptId = s.attemptId;
+  mockSeed      = s.seed;
+  currentModule = s.currentModule;
+  answers       = s.answers || {};
+  allAnswers    = s.allAnswers || {};
+  flags         = new Set(s.flags || []);
+  current       = s.current || 0;
+  timeLeft      = s.timeLeft;
+  elapsed       = s.elapsed || 0;
+  m1Score       = s.m1Score;
+  m2Harder      = s.m2Harder;
+
+  const m1 = buildMockModule1(mockSeed);
+  module1Qs = m1.module1; mockPool = m1.pool; mockUsedIds = m1.usedIds;
+  if (currentModule === 2) {
+    const m2 = buildMockModule2(mockPool, mockUsedIds, mockSeed, m1Score);
+    module2Qs = m2.module2; m2Harder = m2.harder;
+  }
+  questions = currentModule === 1 ? module1Qs : module2Qs;
+
+  document.getElementById('start-screen').classList.remove('active');
+  document.getElementById('test-shell').style.display = 'flex';
+  document.getElementById('bar-module').textContent = `Math — Module ${currentModule}`;
+  applyModeChrome();
+  renderQ();
+  startTimer();
+  toast('Picked up where you left off.', 'success');
+}
+
+async function startMock(mode) {
+  MOCK_MODE = mode;
+  clearProgress();
+
+  if (mode === 'test') {
+    if (!Auth.isPaid()) { toast('A scored mock needs wallet credit.', 'error'); return; }
+    const bal = await getWalletBalance();
+    if (bal < MOCK_COST) {
+      toast(`Balance ₹${bal} — a mock costs ₹${MOCK_COST}. Top up to continue.`, 'error');
+      openRecharge();
+      return;
+    }
+    debitWallet(MOCK_COST, 'Full mock attempt');
+  }
+
+  mockAttemptId = 'MOCK' + Date.now();
+  mockSeed = Math.floor(Math.random() * 1e9);
+  const m1 = buildMockModule1(mockSeed);
+  module1Qs   = m1.module1;
+  mockPool    = m1.pool;
+  mockUsedIds = m1.usedIds;
+
+  if (!module1Qs.length) {
+    toast('Not enough mock-eligible questions in the bank.', 'error');
+    return;
+  }
+
+  currentModule = 1;
+  allAnswers = {};
+  document.getElementById('start-screen').classList.remove('active');
+  document.getElementById('test-shell').style.display = 'flex';
+
+  questions = module1Qs;
+  startModule();
+}
+
+function startModule() {
+  answers  = {};
+  flags    = new Set();
+  current  = 0;
+  timeLeft = 35 * 60;
+  elapsed  = 0;
+
+  document.getElementById('bar-module').textContent = `Math — Module ${currentModule}`;
+  applyModeChrome();
+  renderQ();
+  startTimer();
+  saveProgress();
+}
+
+function applyModeChrome() {
+  document.getElementById('bar-mock-id').textContent =
+    (isPractice() ? 'Practice run · ' : 'Mock · ') + localDate();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    if (isPractice()) {
+      elapsed++;
+    } else {
+      timeLeft = Math.max(0, timeLeft - 1);
+    }
+    updateTimerDisplay();
+    if (elapsed % 5 === 0 || timeLeft % 5 === 0) saveProgress();
+    if (!isPractice() && timeLeft <= 0) { clearInterval(timerInterval); timerInterval = null; autoEndModule(); }
+  }, 1000);
+}
+function updateTimerDisplay() {
+  const el = document.getElementById('bar-timer');
+  const t = isPractice() ? elapsed : timeLeft;
+  const m = Math.floor(t/60).toString().padStart(2,'0');
+  const s = (t%60).toString().padStart(2,'0');
+  el.textContent = `${m}:${s}`;
+  el.className = 'test-bar__timer' + (isPractice() ? '' : (timeLeft < 60 ? ' crit' : timeLeft < 300 ? ' warn' : ''));
+  el.title = isPractice() ? 'Time elapsed — practice runs are untimed' : 'Time remaining in this module';
+}
+
+function renderQ() {
+  const q = questions[current];
+  if (!q) return;
+
+  document.getElementById('q-num').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('bar-qcount').textContent = `${current+1}/${questions.length}`;
+  const flagBtn = document.getElementById('flag-btn');
+  flagBtn.className = 'flag-btn' + (flags.has(current) ? ' flagged' : '');
+  flagBtn.innerHTML = `<i class="ti ti-flag"></i> ${flags.has(current) ? 'Flagged' : 'Flag for review'}`;
+
+  const hasContext = q.context;
+  document.getElementById('tab-context').style.display = hasContext ? '' : 'none';
+  if (hasContext) {
+    document.getElementById('ref-context').innerHTML = `<div class="ref-section-label">Context</div><div class="ref-content">${q.context}</div>`;
+    renderMath(document.getElementById('ref-context'));
+    showRef('context');
+    document.getElementById('left-pane').classList.remove('collapsed');
+    document.getElementById('ref-toggle').setAttribute('aria-expanded', 'true');
+    document.getElementById('ref-toggle-label').textContent = 'Question context';
+  } else {
+    showRef('formulas');
+    document.getElementById('ref-toggle-label').textContent = 'Formulas & directions';
+  }
+
+  document.getElementById('prev-btn').disabled = current === 0;
+  const isLast = current === questions.length - 1;
+  document.getElementById('next-btn').style.display = isLast ? 'none' : '';
+  document.getElementById('end-btn').style.display  = isLast ? '' : 'none';
+
+  const ans = answers[current];
+  const isAnswered = ans !== undefined;
+
+  const choices = parseChoices(q);
+  const isGrid  = isGridQuestion(q);
+
+  const reveal = isPractice() && isAnswered;
+
+  let choicesHTML = '';
+  if (isGrid) {
+    const val = ans?.spr_value ?? '';
+    choicesHTML = `
+      <div>
+        <input type="text" class="spr-input" id="spr-input" aria-label="Your answer. Decimals and fractions accepted." inputmode="decimal" autocomplete="off" placeholder="0" value="${val}"
+          ${reveal ? 'disabled style="background:var(--paper-3);"' : ''}
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitSPR();}">
+        <div class="spr-hint">Enter your answer. Decimals and fractions accepted.</div>
+        ${!reveal ? `<div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+            <button class="btn btn--primary btn--sm" onclick="submitSPR()">${isAnswered ? 'Update answer' : 'Submit →'}</button>
+            ${isAnswered ? `<button class="btn btn--ghost btn--sm" onclick="clearAnswer()">Clear</button>` : ''}
+          </div>` : ''}
+      </div>`;
+  } else {
+    choicesHTML = `<div class="q-choices">
+      ${choices.map(c => {
+        const key = c.key;
+        let cls = '';
+        if (reveal) {
+          const isChosen = key === ans.chosen;
+          if (checkAnswer(q, key)) cls = 'reveal';
+          if (isChosen && ans.correct)  cls = 'correct';
+          if (isChosen && !ans.correct) cls = 'wrong';
+        } else if (isAnswered && key === ans.chosen) {
+          cls = 'selected';
+        }
+        return `<button class="q-choice ${cls}" data-key="${key}" ${reveal?'disabled':''} onclick="chooseAnswer('${key}')">
+          <span class="q-choice__key">${key}</span>
+          <span>${c.text}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    ${isAnswered && !reveal ? `<button class="btn btn--ghost btn--sm" style="margin-top:10px;" onclick="clearAnswer()">Clear answer</button>` : ''}`;
+  }
+
+  const explanationHTML = reveal ? `
+    <div class="q-explanation q-explanation--${ans.correct?'correct':'wrong'}" style="margin-top:20px;">
+      <strong>${ans.correct ? '✓ Correct' : '✗ Incorrect'}</strong>
+      ${q.explanation ? `<p style="margin-top:6px;">${q.explanation}</p>` : ''}
+    </div>` : '';
+
+  document.getElementById('q-body').innerHTML = `
+    ${q.figure ? `<div class="q-stimulus"><img class="q-figure" src="${q.figure}" alt="Figure for this question" loading="lazy"></div>` : ''}
+    <p class="q-stem">${q.question}</p>
+    ${choicesHTML}
+    ${explanationHTML}`;
+  renderMath(document.getElementById('q-body'));
+
+  if (isGrid && !reveal) setTimeout(() => document.getElementById('spr-input')?.focus(), 50);
+
+  renderDots();
+}
+
+function chooseAnswer(key) {
+  const q = questions[current];
+  if (isPractice() && answers[current] !== undefined) return;
+  answers[current] = { chosen: key, correct: checkAnswer(q, key) };
+  renderQ();
+  saveProgress();
+}
+
+function submitSPR() {
+  const q = questions[current];
+  if (isPractice() && answers[current] !== undefined) return;
+  const val = document.getElementById('spr-input')?.value.trim() || '';
+  if (!val) { toast('Enter an answer first.', 'error'); return; }
+  const correct = checkAnswer(q, val);
+  answers[current] = { chosen: val, spr_value: val, correct };
+  renderQ();
+  saveProgress();
+}
+
+function clearAnswer() {
+  if (isPractice()) return;
+  delete answers[current];
+  renderQ();
+  saveProgress();
+}
+
+function toggleFlag() {
+  if (flags.has(current)) flags.delete(current);
+  else flags.add(current);
+  renderQ();
+}
+
+function goDir(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < questions.length) { current = next; renderQ(); }
+}
+
+function renderDots() {
+  const grid = document.getElementById('q-dot-grid');
+  grid.innerHTML = questions.map((_, i) => {
+    let cls = '';
+    if (i === current) cls = 'current';
+    else if (isPractice() && answers[i]?.correct === true)  cls = 'correct';
+    else if (isPractice() && answers[i]?.correct === false) cls = 'wrong';
+    else if (answers[i] !== undefined)      cls = 'answered';
+    if (flags.has(i)) cls += ' flagged';
+    return `<div class="q-dot ${cls}" role="button" tabindex="0" aria-label="Question ${i+1}" onclick="goTo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goTo(${i});}">${i+1}</div>`;
+  }).join('');
+}
+
+function goTo(i) { current = i; renderQ(); }
+
+document.addEventListener('keydown', (e) => {
+  if (document.activeElement?.id === 'spr-input'
+      && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (document.getElementById('loading-screen')?.classList.contains('active')) return;
+  if (document.getElementById('break-screen')?.classList.contains('active')) return;
+
+  const key = e.key.toUpperCase();
+  if (['A', 'B', 'C', 'D'].includes(key)) {
+    const btn = document.querySelector(`.q-choice[data-key="${key}"]:not([disabled])`);
+    if (btn) { e.preventDefault(); btn.click(); }
+    return;
+  }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goDir(-1); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); goDir(1); return; }
+  if (e.key === 'Enter' && answers[current] !== undefined) {
+    e.preventDefault();
+    if (current === questions.length - 1) confirmEnd(); else goDir(1);
+  }
+});
+
+function confirmEnd() {
+  const unanswered = questions.length - Object.keys(answers).length;
+  document.getElementById('confirm-msg').textContent = unanswered > 0
+    ? `You have ${unanswered} unanswered question${unanswered>1?'s':''}. You cannot return to this module once you end it.`
+    : `You have answered all questions. Ready to move on?`;
+  document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function autoEndModule() {
+  document.getElementById('confirm-modal').style.display = 'none';
+  endModule();
+}
+
+function flushModuleResponses() {
+  const modeTag = isPractice() ? `practice_mock_m${currentModule}` : `mock_m${currentModule}`;
+  Object.entries(answers).forEach(([idx, ans]) => {
+    const q = questions[idx];
+    if (!q) return;
+    recordResponse(q.id, q.domain, q.skill, ans.correct, modeTag, mockAttemptId, ans.chosen);
+  });
+}
+
+function endModule() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById('confirm-modal').style.display = 'none';
+
+  flushModuleResponses();
+
+  Object.entries(answers).forEach(([idx, ans]) => {
+    allAnswers[`m${currentModule}_${idx}`] = { ...ans, question: questions[idx] };
+  });
+
+  if (currentModule === 1) {
+    const correct = Object.values(answers).filter(a => a?.correct === true).length;
+    m1Score = correct / questions.length;
+
+    const m2 = buildMockModule2(mockPool, mockUsedIds, mockSeed, m1Score);
+    module2Qs = m2.module2;
+    m2Harder  = m2.harder;
+
+    document.getElementById('test-shell').style.display = 'none';
+    const breakScreen = document.getElementById('break-screen');
+    breakScreen.classList.add('active');
+
+    document.getElementById('break-desc').textContent = isPractice()
+      ? (m2Harder
+          ? `You scored ${Math.round(m1Score * 100)}% on Module 1. Module 2 will skew harder based on that.`
+          : `You scored ${Math.round(m1Score * 100)}% on Module 1. Module 2 will skew easier based on that.`)
+      : `Module 2 adapts to how Module 1 went. Take a breath — the clock restarts when you continue.`;
+    saveProgress();
+  } else {
+    clearProgress();
+    showResults();
+  }
+}
+
+function startModule2() {
+  currentModule = 2;
+  questions = module2Qs;
+  document.getElementById('break-screen').classList.remove('active');
+  document.getElementById('test-shell').style.display = 'flex';
+  startModule();
+}
+
+function showResults() {
+  clearProgress();
+  document.getElementById('test-shell').style.display = 'none';
+  document.getElementById('results-screen').classList.add('active');
+  document.getElementById('res-eyebrow').textContent =
+    isPractice() ? 'Practice run complete — not added to your score trend' : 'Test complete';
+
+  const allQ = [...module1Qs, ...module2Qs];
+  const allAns = Object.values(allAnswers);
+  const totalCorrect = allAns.filter(a => a?.correct === true).length;
+  const total = allQ.length;
+  const pct = Math.round((totalCorrect / total) * 100);
+
+  const est = Math.round(200 + (pct / 100) * 600);
+  document.getElementById('res-score').textContent = est;
+  document.getElementById('res-label').textContent = `${totalCorrect}/${total} correct · ${pct}%`;
+
+  const byDomain = {};
+  Object.values(allAnswers).forEach(({ question: q, correct }) => {
+    if (!q?.domain) return;
+    if (!byDomain[q.domain]) byDomain[q.domain] = { correct: 0, total: 0 };
+    byDomain[q.domain].total++;
+    if (correct) byDomain[q.domain].correct++;
+  });
+
+  recordMockCompletion(byDomain, totalCorrect, total);
+
+  document.getElementById('res-domain-grid').innerHTML = Object.entries(byDomain).map(([d, v]) => {
+    const dpct = v.total ? Math.round((v.correct/v.total)*100) : 0;
+    const fillCls = dpct >= 70 ? 'progress-bar__fill--good' : dpct >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak';
+    return `
+    <div class="results-domain-card">
+      <div class="results-domain-card__pct">${dpct}%</div>
+      <div class="results-domain-card__label">${DOMAIN_LABELS[d]||d}<br><span style="font-size:10px;color:var(--ink-4);">${v.correct}/${v.total}</span></div>
+      <div class="progress-bar results-domain-card__bar">
+        <div class="progress-bar__fill ${fillCls}" style="width:${dpct}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const reviewHTML = Object.values(allAnswers).map(({ question: q, correct, chosen, spr_value }) => {
+    if (!q) return '';
+    const chosenLabel = spr_value || chosen || '—';
+    return `
+    <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;gap:14px;">
+      <div style="font-size:13px;width:14px;flex-shrink:0;font-weight:600;${correct?'color:var(--green)':'color:var(--red)'}">
+        ${correct ? '✓' : '✗'}
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:12px;font-weight:500;margin-bottom:3px;">${q.question.slice(0,90)}${q.question.length>90?'…':''}</div>
+        <div style="font-size:11px;color:var(--ink-3);">
+          Your answer: <strong>${chosenLabel}</strong> &nbsp;·&nbsp; Correct: <strong>${isGridQuestion(q) ? (q.answer_value || q.answer) : q.answer}</strong>
+          &nbsp;·&nbsp; <span class="badge badge--muted">${q.domain?.replace(/_/g,' ')}</span>
+        </div>
+        ${q.explanation ? `<div style="font-size:11px;color:var(--ink-2);margin-top:5px;line-height:1.55;">${q.explanation}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('res-review').innerHTML = `
+    <div class="section-label" style="margin-bottom:12px;">Review all questions</div>
+    ${reviewHTML}`;
+  renderMath(document.getElementById('res-review'));
+}
+
+async function recordMockCompletion(byDomain, totalCorrect, total) {
+  const user = Auth.get();
+  if (!user?.code || user.code === 'guest') return;
+  if (isPractice()) return;
+
+  const pct = d => byDomain[d]?.total ? Math.round((byDomain[d].correct / byDomain[d].total) * 100) : '';
+
+  let prevScore = '', prevAttempts = 0;
+  try {
+    const rows = await loadTSV('data/progress_snapshots.tsv');
+    const mine = rows.filter(r => r.student_code === user.code).sort((a, b) => a.snapshot_date.localeCompare(b.snapshot_date));
+    const last = mine[mine.length - 1];
+    if (last) { prevScore = last.mock_score_latest || ''; prevAttempts = Number(last.total_attempts) || 0; }
+  } catch { }
+
+  await sheetsPost('insert', 'progress_snapshots', {
+    id: 'PS' + Date.now(),
+    student_code: user.code,
+    snapshot_date: localDate(),
+    algebra_pct: pct('algebra'),
+    advanced_math_pct: pct('advanced_math'),
+    geometry_pct: pct('geometry'),
+    psda_pct: pct('psda'),
+    total_attempts: prevAttempts + total,
+    mock_score_latest: totalCorrect,
+    mock_score_prev: prevScore,
+    notes: '',
+    attempt_id: mockAttemptId,
+  });
+}
+
+function toggleRefPane() {
+  const pane = document.getElementById('left-pane');
+  const open = pane.classList.toggle('collapsed') === false;
+  document.getElementById('ref-toggle').setAttribute('aria-expanded', String(open));
+}
+function showRef(tab) {
+  ['formulas','directions','context'].forEach(t => {
+    const el = document.getElementById(`ref-${t}`);
+    if (el) el.style.display = t === tab ? '' : 'none';
+    const btn = document.querySelector(`.ref-tab[onclick*="${t}"]`);
+    if (btn) btn.className = `ref-tab${t===tab?' active':''}`;
+  });
+}
+
+init();
+</script>
+</body>
+</html>

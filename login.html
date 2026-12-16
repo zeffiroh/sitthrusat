@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Sign in to SitThruSAT, or create a student account.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 32px 16px;
+    }
+    .login-card { width: 100%; max-width: 400px; }
+    .login-logo { font-size: 16px; font-weight: 600; margin-bottom: 32px; }
+    .login-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .login-tab {
+      flex: 1; text-align: center; padding: 10px; font-size: 13px; cursor: pointer;
+      border: none; background: none; color: var(--ink-3); border-bottom: 2px solid transparent;
+      transition: all .15s; margin-bottom: -1px;
+    }
+    .login-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+    .form-stack { display: flex; flex-direction: column; gap: 14px; }
+    .divider-text {
+      display: flex; align-items: center; gap: 12px; margin: 8px 0;
+      font-size: 11px; color: var(--ink-4);
+    }
+    .divider-text::before, .divider-text::after {
+      content:''; flex:1; height:1px; background:var(--border);
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo"><a href="index.html">SitThruSAT</a></div>
+
+        <div class="login-tabs" id="login-tabs">
+      <button class="login-tab active" data-tab="signin">Sign in</button>
+      <button class="login-tab" data-tab="signup">Create account</button>
+    </div>
+
+        <div id="tab-signin" class="form-stack">
+      <div class="field">
+        <label class="label" for="si-email">Email</label>
+        <input type="email" class="input" id="si-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="label" for="si-password">Password</label>
+        <input type="password" class="input" id="si-password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn btn--primary btn--full" data-label="Sign in" onclick="signIn()">Sign in</button>
+      <p class="text-sm text-muted" style="text-align:center;">
+        Don't have an account? <a href="#" onclick="switchTab('signup');return false;">Create one</a>
+        &nbsp;·&nbsp;
+        <a href="#" onclick="openForgotPassword();return false;">Forgot password?</a>
+      </p>
+    </div>
+
+        <div id="tab-forgot" class="form-stack" style="display:none;">
+      <p class="text-sm text-muted">Enter your account email — we'll send a link to set a new password.</p>
+      <div class="field">
+        <label class="label" for="fp-email">Email</label>
+        <input type="email" class="input" id="fp-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <button class="btn btn--primary btn--full" data-label="Send reset link" onclick="requestPasswordReset()">Send reset link</button>
+      <p class="text-sm text-muted" style="text-align:center;">
+        <a href="#" onclick="switchTab('signin');return false;">Back to sign in</a>
+      </p>
+    </div>
+
+        <div id="tab-reset" class="form-stack" style="display:none;">
+      <p class="text-sm text-muted">Choose a new password for <strong id="reset-email-label"></strong>.</p>
+      <div class="field">
+        <label class="label" for="rp-password">New password</label>
+        <input type="password" class="input" id="rp-password" placeholder="At least 8 characters" autocomplete="new-password">
+      </div>
+      <button class="btn btn--primary btn--full" data-label="Set new password" onclick="submitPasswordReset()">Set new password</button>
+    </div>
+
+        <div id="tab-signup" class="form-stack" style="display:none;">
+      <div class="field">
+        <label class="label" for="su-name">Full name</label>
+        <input type="text" class="input" id="su-name" placeholder="Ahanaa Jairaj" autocomplete="name">
+      </div>
+      <div class="field">
+        <label class="label" for="su-email">Email</label>
+        <input type="email" class="input" id="su-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="label" for="su-password">Password</label>
+        <input type="password" class="input" id="su-password" placeholder="Choose a password" autocomplete="new-password">
+      </div>
+      <button class="btn btn--primary btn--full" data-label="Create account" onclick="signUp()">Create account</button>
+      <p class="text-sm text-muted" style="text-align:center;">
+        Already have one? <a href="#" onclick="switchTab('signin');return false;">Sign in</a>
+      </p>
+    </div>
+
+      </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+const urlParams = new URLSearchParams(location.search);
+const resetToken = urlParams.get('reset_token');
+const resetEmail = urlParams.get('email');
+if (resetToken && resetEmail) {
+  switchTab('reset');
+  document.getElementById('reset-email-label').textContent = resetEmail;
+} else if (urlParams.get('action') === 'signup') {
+  switchTab('signup');
+}
+
+const ALL_TABS = ['signin', 'signup', 'forgot', 'reset'];
+function switchTab(tab) {
+  document.querySelectorAll('.login-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('login-tabs').style.display = (tab === 'forgot' || tab === 'reset') ? 'none' : 'flex';
+  ALL_TABS.forEach(t => { document.getElementById('tab-' + t).style.display = t === tab ? 'flex' : 'none'; });
+}
+function openForgotPassword() { switchTab('forgot'); }
+document.querySelectorAll('.login-tab').forEach(t => {
+  t.addEventListener('click', () => switchTab(t.dataset.tab));
+});
+
+async function authCall(action, data, submitBtn) {
+  if (!SHEETS_URL) {
+    toast('Sign-in is temporarily unavailable. Please try again shortly.', 'error');
+    return null;
+  }
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Please wait…'; }
+  try {
+    const r = await fetch(SHEETS_URL, { method: 'POST', body: JSON.stringify({ action, data }) });
+    return await r.json();
+  } catch (e) {
+    toast('Network error — please try again.', 'error');
+    return null;
+  } finally {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.label; }
+  }
+}
+
+async function signIn() {
+  const email = document.getElementById('si-email').value.trim();
+  const pass  = document.getElementById('si-password').value;
+  if (!email || !pass) { toast('Fill in email and password.', 'error'); return; }
+
+  const btn = event.target;
+  const res = await authCall('login', { email, password: pass }, btn);
+  if (!res) return;
+  if (!res.ok) { toast(res.error || 'Sign-in failed.', 'error'); return; }
+
+  Auth.set({ code:res.code, name:res.name, email:res.email, tier:res.tier, role:res.role || 'student' });
+  toast(`Welcome back, ${res.name.split(' ')[0]}!`, 'success');
+  setTimeout(() => { window.location.href = res.role === 'tutor' ? 'tutor.html' : 'dashboard.html'; }, 800);
+}
+
+async function signUp() {
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass  = document.getElementById('su-password').value;
+  if (!name || !email || !pass) { toast('Fill in all fields.', 'error'); return; }
+  if (pass.length < 8) { toast('Password must be at least 8 characters.', 'error'); return; }
+
+  const btn = event.target;
+  const res = await authCall('signup', { name, email, password: pass }, btn);
+  if (!res) return;
+  if (!res.ok) { toast(res.error || 'Sign-up failed.', 'error'); return; }
+
+  Auth.set({ code:res.code, name:res.name, email:res.email, tier:res.tier, role:'student' });
+  toast(`Welcome, ${res.name.split(' ')[0]}!`, 'success');
+  setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+}
+
+async function requestPasswordReset() {
+  const email = document.getElementById('fp-email').value.trim();
+  if (!email) { toast('Enter your email.', 'error'); return; }
+
+  const btn = event.target;
+  const siteUrl = location.href.replace(/login\.html.*$/, '');
+  const res = await authCall('request_password_reset', { email, site_url: siteUrl }, btn);
+  if (!res) return;
+  toast('If that email has an account, a reset link is on its way.', 'success');
+}
+
+async function submitPasswordReset() {
+  const password = document.getElementById('rp-password').value;
+  if (!password || password.length < 8) { toast('Password must be at least 8 characters.', 'error'); return; }
+
+  const btn = event.target;
+  const res = await authCall('reset_password', { email: resetEmail, token: resetToken, password }, btn);
+  if (!res) return;
+  if (!res.ok) { toast(res.error || 'Reset failed.', 'error'); return; }
+
+  toast('Password updated — sign in with your new password.', 'success');
+  setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+}
+
+initNav('');
+</script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Adaptive drills, sectional practice and mini-mocks for SAT Math.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Practice — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .practice-hero {
+      padding: 40px 0 36px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+    }
+    .section-block { padding: 40px 0; border-bottom: 1px solid var(--border); }
+    .section-block:last-child { border-bottom: none; }
+
+    
+    .diag-card {
+      display: grid; grid-template-columns: 1fr auto;
+      gap: 24px; align-items: center;
+      background: var(--ink); color: var(--paper);
+      border-radius: var(--r-xl); padding: 28px 32px;
+    }
+    .diag-card h3 { color: var(--paper); margin-bottom: 8px; }
+    .diag-card p  { color: rgba(255,255,255,.65); font-size: 13px; line-height: 1.65; }
+    .diag-card__meta { display: flex; gap: 20px; margin-top: 14px; font-size: 12px; color: rgba(255,255,255,.5); }
+    .diag-card__meta span { display: flex; align-items: center; gap: 5px; }
+
+    
+    .sectional-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sectional-card {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 18px 20px; border: 1px solid var(--border);
+      border-radius: var(--r-lg); background: var(--paper);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .sectional-card:hover { border-color: var(--border-mid); box-shadow: var(--shadow-sm); }
+    .sectional-card__title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+    .sectional-card__sub   { font-size: 11px; color: var(--ink-3); }
+    .sectional-card__right { text-align: right; flex-shrink: 0; }
+
+    
+    .mock-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .mock-card { padding: 20px; border: 1px solid var(--border); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 10px; }
+    .mock-card__qs { font-size: 11px; color: var(--ink-4); }
+    .mock-card__title { font-size: 14px; font-weight: 500; }
+    .mock-card__desc  { font-size: 12px; color: var(--ink-3); line-height: 1.55; flex: 1; }
+    .mock-card__foot  { display: flex; align-items: center; justify-content: space-between; }
+
+    
+    .locked-section {
+      border: 1px dashed var(--border); border-radius: var(--r-xl);
+      padding: 32px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .locked-section__icon { font-size: 28px; color: var(--ink-4); }
+
+    
+    .signin-nudge {
+      background: var(--paper-2); border-radius: var(--r-lg); padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      margin-top: 40px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 640px) {
+      .sectional-grid, .mock-grid { grid-template-columns: 1fr; }
+      .diag-card { grid-template-columns: 1fr; }
+      .practice-hero { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+    <div class="practice-hero">
+      <div>
+        <h2>Practice</h2>
+        <p>Free to try. No account needed to start.</p>
+      </div>
+      <div id="user-progress-strip" style="display:none;">
+        
+      </div>
+    </div>
+
+    
+    <div class="section-block" id="diagnostic">
+      <div class="section-label">Start here</div>
+      <div class="diag-card">
+        <div>
+          <h3>Diagnostic test</h3>
+          <p>20 questions across all four domains. Find out where you stand before you spend time anywhere.</p>
+          <div class="diag-card__meta">
+            <span><i class="ti ti-clock"></i> ~25 min</span>
+            <span><i class="ti ti-list"></i> 20 questions</span>
+            <span><i class="ti ti-users"></i> Free · no sign-in</span>
+          </div>
+        </div>
+        <a href="quiz.html?mode=diagnostic&count=20&timed=0" class="btn btn--outline" style="color:var(--paper);border-color:rgba(255,255,255,.35);">
+          Take diagnostic →
+        </a>
+      </div>
+    </div>
+
+    
+    <div class="section-block">
+      <div class="section-label">
+        Sectionals — one domain at a time
+        <span class="badge badge--free">Free</span>
+      </div>
+      <p style="margin-bottom:20px;font-size:13px;color:var(--ink-3);">Full domain sections at realistic timing. Randomised from the question bank each time.</p>
+      <div class="sectional-grid">
+        <div class="sectional-card">
+          <div>
+            <div class="sectional-card__title">Algebra</div>
+            <div class="sectional-card__sub">22 questions · 35 min · randomised</div>
+          </div>
+          <div class="sectional-card__right">
+            <a href="quiz.html?mode=sectional&domain=algebra&count=22&timed=1&minutes=35" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+        <div class="sectional-card">
+          <div>
+            <div class="sectional-card__title">Advanced math</div>
+            <div class="sectional-card__sub">18 questions · 35 min · randomised</div>
+          </div>
+          <div class="sectional-card__right">
+            <a href="quiz.html?mode=sectional&domain=advanced_math&count=18&timed=1&minutes=35" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+        <div class="sectional-card">
+          <div>
+            <div class="sectional-card__title">Geometry</div>
+            <div class="sectional-card__sub">14 questions · 25 min · randomised</div>
+          </div>
+          <div class="sectional-card__right">
+            <a href="quiz.html?mode=sectional&domain=geometry&count=14&timed=1&minutes=25" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+        <div class="sectional-card">
+          <div>
+            <div class="sectional-card__title">Data analysis</div>
+            <div class="sectional-card__sub">15 questions · 25 min · randomised</div>
+          </div>
+          <div class="sectional-card__right">
+            <a href="quiz.html?mode=sectional&domain=psda&count=15&timed=1&minutes=25" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="section-block">
+      <div class="section-label">
+        Mini mocks — timed, randomised
+        <span class="badge badge--free">Free</span>
+      </div>
+      <div class="mock-grid">
+        <div class="mock-card">
+          <div class="mock-card__qs">10 questions · 17 min</div>
+          <div class="mock-card__title">Quick mix</div>
+          <div class="mock-card__desc">All four domains, fully randomised. Good for a quick daily check.</div>
+          <div class="mock-card__foot">
+            <span class="badge badge--free">Free</span>
+            <a href="quiz.html?mode=mini_mock&count=10&timed=1&minutes=17" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-card__qs">15 questions · 25 min</div>
+          <div class="mock-card__title">Module 1 sim</div>
+          <div class="mock-card__desc">SAT module 1 difficulty distribution — easier weighted higher.</div>
+          <div class="mock-card__foot">
+            <span class="badge badge--free">Free</span>
+            <a href="quiz.html?mode=mini_mock&count=15&timed=1&minutes=25&difficulty=easy,medium" class="btn btn--primary btn--sm">Start</a>
+          </div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-card__qs">44 questions · 70 min</div>
+          <div class="mock-card__title">Full mock</div>
+          <div class="mock-card__desc">Adaptive second module. Bluebook-style two-pane format.</div>
+          <div class="mock-card__foot" id="full-mock-foot">
+            
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="section-block" id="drills-section">
+      <div class="section-label">
+        Drills — skill-level focus
+        <span class="badge badge--paid">Members</span>
+      </div>
+      <div id="drills-content"></div>
+    </div>
+
+    
+    <div class="section-block" id="adaptive-section">
+      <div class="section-label">
+        Today's adaptive set
+        <span class="badge badge--paid">Members</span>
+      </div>
+      <div id="adaptive-content"></div>
+    </div>
+
+    
+    <div class="signin-nudge" id="signin-nudge" style="display:none;">
+      <div>
+        <div style="font-size:14px;font-weight:500;margin-bottom:3px;">Save your results</div>
+        <div style="font-size:12px;color:var(--ink-3);">Sign in to track progress, unlock quizzes and games, and join a class.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <a href="login.html" class="btn btn--outline btn--sm">Sign in</a>
+        <a href="login.html?action=signup" class="btn btn--primary btn--sm">Create account</a>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('practice.html');
+
+const user = Auth.get();
+const tier = Auth.tier();
+const isPaid = tier === 'paid';
+const isStudent = tier === 'student' || isPaid;
+
+document.getElementById('full-mock-foot').innerHTML = isPaid
+  ? `<span class="badge badge--paid">Members</span>
+     <a href="test.html?mode=mock" class="btn btn--primary btn--sm">Start</a>`
+  : `<span class="badge badge--paid">Members</span>
+     <a href="pricing.html" class="btn btn--outline btn--sm">Unlock</a>`;
+
+if (!user) {
+  document.getElementById('signin-nudge').style.display = 'flex';
+}
+
+const DRILLS = [
+  { skill:'linear_eq_1var',    label:'Linear equations',      domain:'algebra',        qs:10 },
+  { skill:'systems_linear',    label:'Systems of equations',  domain:'algebra',        qs:10 },
+  { skill:'linear_ineq',       label:'Linear inequalities',   domain:'algebra',        qs:10 },
+  { skill:'abs_value',         label:'Absolute value',        domain:'algebra',        qs:8  },
+  { skill:'equiv_expr',        label:'Equivalent expressions',domain:'advanced_math',  qs:10 },
+  { skill:'func_notation',     label:'Function notation',     domain:'advanced_math',  qs:10 },
+  { skill:'quadratic_func',    label:'Quadratic functions',   domain:'advanced_math',  qs:8  },
+  { skill:'rational_eq',       label:'Rational equations',    domain:'advanced_math',  qs:8  },
+  { skill:'area_volume',       label:'Area & volume',         domain:'geometry',       qs:10 },
+  { skill:'circles_eq',        label:'Equations of circles',  domain:'geometry',       qs:10 },
+  { skill:'right_triangles',   label:'Right triangles',       domain:'geometry',       qs:8  },
+  { skill:'trig_basic',        label:'Trigonometry',          domain:'geometry',       qs:8  },
+  { skill:'ratios_rates',      label:'Ratios & rates',        domain:'psda',           qs:10 },
+  { skill:'one_var_stats',     label:'One-variable statistics',domain:'psda',          qs:10 },
+  { skill:'two_way_tables',    label:'Two-way tables',        domain:'psda',           qs:8  },
+  { skill:'probability',       label:'Probability',           domain:'psda',           qs:8  },
+];
+
+const drillsEl = document.getElementById('drills-content');
+const adaptiveEl = document.getElementById('adaptive-content');
+
+if (isPaid) {
+  drillsEl.innerHTML = `
+    <div class="sectional-grid">
+      ${DRILLS.map(d => `
+        <div class="sectional-card">
+          <div>
+            <div class="sectional-card__title">${d.label}</div>
+            <div class="sectional-card__sub">${d.qs} questions · untimed · instant feedback</div>
+          </div>
+          <a href="quiz.html?mode=drill&skill=${d.skill}&domain=${d.domain}&count=${d.qs}" class="btn btn--primary btn--sm">Drill</a>
+        </div>`).join('')}
+    </div>`;
+
+  const progress = getProgressCache();
+  const progressRows = Object.entries(progress).map(([skill, v]) => ({ skill, ...v }));
+  const adaptiveSet = buildAdaptiveSet(progressRows, 12);
+
+  if (adaptiveSet.length) {
+    const weakSkills = [...new Set(adaptiveSet.map(q => q.skill))];
+    adaptiveEl.innerHTML = `
+      <div class="diag-card" style="background:var(--paper);border:1px solid var(--border);color:var(--ink);">
+        <div>
+          <h3 style="color:var(--ink);">Today's set — ${adaptiveSet.length} questions</h3>
+          <p style="color:var(--ink-2);">Built from your weakest skills. Same set all day.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            ${weakSkills.map(s => `<span class="badge badge--warning">${s.replace(/_/g,' ')}</span>`).join('')}
+          </div>
+        </div>
+        <a href="quiz.html?mode=adaptive" class="btn btn--primary">Start →</a>
+      </div>`;
+  } else {
+    adaptiveEl.innerHTML = `<p class="text-muted">No weak skills identified yet — complete some sectionals first.</p>`;
+  }
+} else {
+  const lockHTML = (label) => `
+    <div class="locked-section">
+      <i class="ti ti-lock locked-section__icon"></i>
+      <div style="font-size:15px;font-weight:500;">${label}</div>
+      <p style="font-size:13px;color:var(--ink-3);max-width:360px;">Available with a membership. Wallet-based — pay for what you use.</p>
+      <a href="pricing.html" class="btn btn--primary">See pricing</a>
+    </div>`;
+  drillsEl.innerHTML = lockHTML('Drills are for members');
+  adaptiveEl.innerHTML = lockHTML('Adaptive sets are for members');
+}
+</script>
+</body>
+</html>

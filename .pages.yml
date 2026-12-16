@@ -1,0 +1,28 @@
+# Pages CMS (https://pagescms.org) — sign in with GitHub, pick this repo.
+# Every save is a commit; turn on "branch per change" so edits arrive as PRs
+# that CI validates before they can reach main.
+media:
+  input: data/media
+  output: /data/media
+content:
+  - name: notes
+    label: Notes & blog posts
+    type: collection
+    path: data/notes
+    filename: "{primary}.md"
+    format: yaml-frontmatter
+    view:
+      fields: [title, date, category]
+      primary: title
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: date, label: Publish date, type: date }
+      - { name: category, label: Category, type: select, options: { values: [Algebra, Advanced Math, Geometry, Data Analysis, Strategy] } }
+      - { name: tags, label: Tags (comma separated), type: string }
+      - { name: summary, label: Card blurb, type: text }
+      - { name: body, label: Body, type: rich-text }
+  - name: catalog
+    label: Catalog (prices, courses, classes)
+    type: file
+    path: data/catalog.tsv
+    format: raw

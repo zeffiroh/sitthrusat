@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Revenue, attendance and cohort performance analytics for the tutor.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business analytics — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .stat-tile { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px 18px; }
+    .stat-tile__label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin-bottom: 6px; }
+    .stat-tile__value { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+    .stat-tile__sub { font-size: 11px; color: var(--ink-4); margin-top: 4px; }
+
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 140px; margin: 16px 0 8px; }
+    .bar-chart__col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-chart__bar { width: 100%; background: var(--ink); border-radius: 3px 3px 0 0; min-height: 2px; }
+    .bar-chart__val { font-size: 10px; color: var(--ink-3); font-family: var(--font-mono); }
+    .bar-chart__label { font-size: 10px; color: var(--ink-4); }
+
+    .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 800px) { .analytics-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+    <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;">
+      <div>
+        <h2>Business analytics</h2>
+        <p class="text-muted text-sm">Revenue, growth, and engagement at a glance — read-only, nothing here can be edited.</p>
+      </div>
+      <a href="tutor.html" class="btn btn--outline btn--sm">← Tutor dashboard</a>
+    </div>
+
+    <div class="stat-grid" id="stat-tiles">
+      <div class="stat-tile"><div class="stat-tile__label">Loading</div><div class="stat-tile__value">—</div></div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="section-card">
+        <div class="section-label" style="margin-bottom:4px;">Revenue — last 6 months</div>
+        <p class="text-xs text-muted" style="margin-bottom:8px;">Confirmed recharges only (Razorpay + manual credits), scholarships excluded</p>
+        <div class="bar-chart" id="revenue-chart"></div>
+      </div>
+      <div class="section-card">
+        <div class="section-label" style="margin-bottom:4px;">Signups — last 6 months</div>
+        <p class="text-xs text-muted" style="margin-bottom:8px;">New students, by enrollment month</p>
+        <div class="bar-chart" id="signup-chart"></div>
+      </div>
+    </div>
+
+    <div class="section-card" style="margin-top:20px;">
+      <div class="section-label" style="margin-bottom:10px;">Payment method split (last 6 months)</div>
+      <div id="payment-split"><p class="text-muted text-sm">Loading…</p></div>
+    </div>
+
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+const user = Auth.get();
+if (!user || user.role !== 'tutor') { window.location.href = user ? 'dashboard.html' : 'login.html'; }
+requireTutorKey('analytics');
+initNav('');
+
+function monthKey(dateStr) { return (dateStr || '').slice(0, 7); }
+function last6Months() {
+  const out = [];
+  const d = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    out.push(m.toISOString().slice(0, 7));
+  }
+  return out;
+}
+function monthLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short' });
+}
+function renderBarChart(el, months, values, formatVal) {
+  const max = Math.max(...values, 1);
+  el.innerHTML = months.map((m, i) => `
+    <div class="bar-chart__col">
+      <div class="bar-chart__val">${formatVal(values[i])}</div>
+      <div class="bar-chart__bar" style="height:${Math.max(4, (values[i] / max) * 100)}%;"></div>
+      <div class="bar-chart__label">${monthLabel(m)}</div>
+    </div>`).join('');
+}
+
+(async () => {
+  const [students, ledger, attendance, snapshots] = await Promise.all([
+    loadTSV('data/students.tsv'),
+    loadTSV('data/wallet_ledger.tsv'),
+    loadTSV('data/attendance.tsv'),
+    loadTSV('data/progress_snapshots.tsv'),
+  ]);
+
+  const months = last6Months();
+  const monthSet = new Set(months);
+
+  const revenueByMonth = {};
+  months.forEach(m => revenueByMonth[m] = 0);
+  ledger.filter(r => r.status === 'confirmed' && r.type === 'recharge').forEach(r => {
+    const m = monthKey(r.timestamp);
+    if (monthSet.has(m)) revenueByMonth[m] += Number(r.amount || 0);
+  });
+  renderBarChart(document.getElementById('revenue-chart'), months, months.map(m => revenueByMonth[m]), v => '₹' + Math.round(v / 1000) + 'k');
+
+  const signupsByMonth = {};
+  months.forEach(m => signupsByMonth[m] = 0);
+  students.filter(s => s.tier !== 'tutor').forEach(s => {
+    const m = monthKey(s.enrolled_since);
+    if (monthSet.has(m)) signupsByMonth[m]++;
+  });
+  renderBarChart(document.getElementById('signup-chart'), months, months.map(m => signupsByMonth[m]), v => v);
+
+  const recharges6mo = ledger.filter(r => r.status === 'confirmed' && r.type === 'recharge' && monthSet.has(monthKey(r.timestamp)));
+  const razorpayCount = recharges6mo.filter(r => r.payment_ref).length;
+  const manualCount = recharges6mo.length - razorpayCount;
+  const totalCount = recharges6mo.length || 1;
+  document.getElementById('payment-split').innerHTML = `
+    <div class="ledger-row"><span>Razorpay (self-service)</span><span>${razorpayCount} <span class="text-xs text-muted">(${Math.round(razorpayCount/totalCount*100)}%)</span></span></div>
+    <div class="ledger-row"><span>Manual credit (tutor)</span><span>${manualCount} <span class="text-xs text-muted">(${Math.round(manualCount/totalCount*100)}%)</span></span></div>`;
+
+  const activeStudents = students.filter(s => s.tier !== 'tutor').length;
+  let walletOutstanding = 0;
+  const balanceByStudent = {};
+  ledger.filter(r => r.status === 'confirmed').forEach(r => {
+    const delta = r.type === 'debit' ? -Number(r.amount || 0) : Number(r.amount || 0);
+    balanceByStudent[r.student_code] = (balanceByStudent[r.student_code] || 0) + delta;
+  });
+  walletOutstanding = Object.values(balanceByStudent).reduce((sum, v) => sum + Math.max(0, v), 0);
+
+  const attendedCount = attendance.filter(a => a.status === 'present').length;
+  const attendanceRate = attendance.length ? Math.round(attendedCount / attendance.length * 100) : 0;
+
+  const mockScores = snapshots.filter(s => s.mock_score_latest);
+  const avgMock = mockScores.length ? Math.round(mockScores.reduce((sum, s) => sum + Number(s.mock_score_latest || 0), 0) / mockScores.length) : 0;
+
+  const thisMonthRevenue = revenueByMonth[months[months.length - 1]] || 0;
+
+  document.getElementById('stat-tiles').innerHTML = `
+    <div class="stat-tile"><div class="stat-tile__label">This month's revenue</div><div class="stat-tile__value">₹${thisMonthRevenue.toLocaleString('en-IN')}</div></div>
+    <div class="stat-tile"><div class="stat-tile__label">Active students</div><div class="stat-tile__value">${activeStudents}</div></div>
+    <div class="stat-tile"><div class="stat-tile__label">Wallet outstanding</div><div class="stat-tile__value">₹${walletOutstanding.toLocaleString('en-IN')}</div><div class="stat-tile__sub">across all student balances</div></div>
+    <div class="stat-tile"><div class="stat-tile__label">Attendance rate</div><div class="stat-tile__value">${attendanceRate}%</div><div class="stat-tile__sub">${attendedCount}/${attendance.length} marked present</div></div>
+    <div class="stat-tile"><div class="stat-tile__label">Avg. mock score</div><div class="stat-tile__value">${avgMock}<span style="font-size:14px;color:var(--ink-3);">/44</span></div></div>
+  `;
+})();
+</script>
+</body>
+</html>

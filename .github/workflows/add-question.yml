@@ -1,0 +1,45 @@
+name: Add question
+# Actions tab -> "Add question" -> Run workflow. Validates, then opens a PR; merge it to publish.
+on:
+  workflow_dispatch:
+    inputs:
+      access:      { description: 'free (public sample) or paid (encrypted pack)', required: true, type: choice, options: [paid, free] }
+      domain:      { description: Domain, required: true, type: choice, options: [algebra, advanced_math, geometry, psda] }
+      skill:       { description: 'Skill id (e.g. nonlinear_functions)', required: true }
+      difficulty:  { description: Difficulty, required: true, type: choice, options: [easy, medium, hard] }
+      type:        { description: Type, required: true, type: choice, options: [mcq, grid] }
+      question:    { description: 'Question text (LaTeX ok)', required: true }
+      choices:     { description: 'MCQ only: A) .. | B) .. | C) .. | D) ..', required: false }
+      answer:      { description: 'MCQ: letter A-D. Grid-in: the numeric answer', required: true }
+      explanation: { description: Worked explanation, required: true }
+
+permissions: { contents: write, pull-requests: write }
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Append the row
+        env:
+          ACCESS: ${{ inputs.access }}
+          DOMAIN: ${{ inputs.domain }}
+          SKILL: ${{ inputs.skill }}
+          DIFFICULTY: ${{ inputs.difficulty }}
+          TYPE: ${{ inputs.type }}
+          QUESTION: ${{ inputs.question }}
+          CHOICES: ${{ inputs.choices }}
+          ANSWER: ${{ inputs.answer }}
+          EXPLANATION: ${{ inputs.explanation }}
+        run: python scripts/add-content.py question
+      - run: python scripts/build-content.py && python scripts/check-content.py
+      - name: Open a pull request
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          B="cms/question-${{ github.run_id }}"
+          git config user.name "sitthrusat-cms"; git config user.email "cms@users.noreply.github.com"
+          git checkout -b "$B"; git add -A; git commit -m "Add question (via workflow)"
+          git push -u origin "$B"
+          gh pr create --base main --head "$B" --title "Add question" --body "Added from the Actions form. CI validates it; merge to publish."

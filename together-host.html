@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Host a synchronised together-test for your cohort.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Together Host — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .host-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; margin-top: 28px; }
+    @media (max-width: 768px) { .host-layout { grid-template-columns: 1fr; } }
+    .host-bar {
+      display: flex; align-items:center; gap:12px; padding:14px 18px;
+      background:var(--ink); color:var(--paper); border-radius:var(--r-lg);
+      margin-bottom:20px;
+    }
+    .host-bar__title { font-size:14px; font-weight:500; flex:1; }
+    .host-bar__timer { font-family:var(--font-mono); font-size:18px; }
+
+    .student-answer-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap:8px; margin-top:14px; }
+    .student-slot {
+      padding:12px; border:1px solid var(--border); border-radius:var(--r-md);
+      font-size:12px; text-align:center; transition: all .2s;
+    }
+    .student-slot.answered  { border-color:var(--border-mid); background:var(--paper-2); }
+    .student-slot.correct   { border-color:var(--green-bd); background:var(--green-bg); }
+    .student-slot.wrong     { border-color:var(--red-bd);   background:var(--red-bg); }
+    .student-slot__name { font-weight:500; margin-bottom:4px; }
+    .student-slot__status { font-size:11px; color:var(--ink-4); }
+
+    .q-preview { padding:16px; background:var(--paper-2); border-radius:var(--r-md); font-size:13px; line-height:1.65; }
+    .answer-tally { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .tally-choice {
+      flex:1; min-width:50px; padding:10px 8px; border-radius:var(--r-md);
+      border:1px solid var(--border); text-align:center; font-size:13px; font-weight:500;
+    }
+    .tally-choice__key { font-size:11px; color:var(--ink-3); margin-bottom:3px; }
+    .tally-choice__count { font-size:20px; }
+    .tally-choice.most { border-color:var(--ink); background:var(--paper-3); }
+    .tally-choice.correct-key { border-color:var(--green-bd); background:var(--green-bg); color:var(--green); }
+    .tally-choice.wrong-key   { border-color:var(--red-bd); background:var(--red-bg); color:var(--red); }
+
+    .wb-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; }
+    .wb-toolbar { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--paper-2); border-bottom:1px solid var(--border); }
+    .wb-toolbar input[type=color] { width:26px; height:26px; border:1px solid var(--border); border-radius:4px; padding:0; background:none; cursor:pointer; }
+    
+    .disc-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:8px; }
+    .disc-stat { border:1px solid var(--border); border-radius:var(--r-md); padding:12px 14px; }
+    .disc-stat__label { font-size:10px; color:var(--ink-4); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+    .disc-stat__value { font-size:22px; font-weight:500; }
+
+    .disc-section { margin-top:32px; }
+    .disc-section__label { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-4); margin-bottom:14px; }
+
+    .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:9px; font-size:12px; }
+    .bar-row__label { width:230px; flex-shrink:0; color:var(--ink-2); }
+    .bar-track { flex:1; height:16px; background:var(--paper-2); border-radius:3px; overflow:hidden; }
+    .bar-fill { height:100%; width:0; transition:width .7s ease; }
+    .bar-row__value { width:56px; text-align:right; flex-shrink:0; color:var(--ink-3); font-family:var(--font-mono); font-size:11px; }
+
+    .qdist-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px; }
+    .qdist-card { border:1px solid var(--border); border-radius:var(--r-md); padding:12px; }
+    .qdist-card__label { font-size:11px; color:var(--ink-3); margin-bottom:10px; }
+    .qdist-bars { display:flex; align-items:flex-end; gap:5px; height:64px; }
+    .qdist-seg { flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+    .qdist-seg__fill { width:100%; background:var(--border-mid); border-radius:2px 2px 0 0; transition:height .6s ease; min-height:2px; }
+    .qdist-seg.correct .qdist-seg__fill { background:var(--green); }
+    .qdist-seg__key { text-align:center; font-size:10px; color:var(--ink-4); font-family:var(--font-mono); margin-top:3px; }
+
+    .disc-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .disc-table th { text-align:left; padding:6px 8px; font-size:11px; color:var(--ink-3); border-bottom:1px solid var(--border); font-weight:400; }
+    .disc-table td { padding:7px 8px; border-bottom:1px solid var(--border); }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+        <div id="setup-panel">
+      <div style="margin-bottom:24px;"><h2>Together test — Host</h2></div>
+      <div class="grid-2 gap-4" style="max-width:600px;">
+        <div class="field">
+          <label class="label" for="quiz-select">Quiz</label>
+          <select class="select" id="quiz-select">
+            <option value="">Loading quizzes…</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="class-select">Class / session</label>
+          <select class="select" id="class-select" aria-label="Choose a class">
+            <option value="">Select class…</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn--primary" style="margin-top:16px;" onclick="createSession()">
+        <i class="ti ti-player-play"></i> Create session
+      </button>
+    </div>
+
+        <div id="host-panel" style="display:none;">
+
+      <div class="host-bar">
+        <div class="host-bar__title" id="host-title">Together Test</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5);">Session ID:</div>
+        <div style="font-family:var(--font-mono);font-size:13px;" id="host-session-id"></div>
+        <span class="badge" id="host-status-badge">Waiting</span>
+      </div>
+
+            <div style="background:var(--paper-2);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:12px;color:var(--ink-3);flex:1;">Student link:</div>
+        <code id="student-link" style="font-size:12px;color:var(--ink-2);"></code>
+        <button aria-label="copy" class="btn btn--outline btn--sm" onclick="copyLink()"><i class="ti ti-copy"></i></button>
+      </div>
+
+      <div class="host-layout">
+                <div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
+            <button class="btn btn--primary" id="btn-start"  onclick="control('start')"><i class="ti ti-player-play"></i> Start</button>
+            <button class="btn btn--outline" id="btn-prev"   onclick="control('prev')"  disabled><i class="ti ti-arrow-left"></i> Prev</button>
+            <button class="btn btn--outline" id="btn-next"   onclick="control('next')"  disabled>Next <i class="ti ti-arrow-right"></i></button>
+            <button class="btn btn--outline" onclick="revealAnswer()" id="btn-reveal" disabled><i class="ti ti-eye"></i> Reveal</button>
+            <button class="btn btn--danger"  onclick="control('end')"  id="btn-end"   disabled><i class="ti ti-player-stop"></i> End</button>
+          </div>
+
+                    <div class="section-label" style="margin-bottom:10px;">Current question <span id="q-idx-label" style="font-weight:400;color:var(--ink-4);"></span></div>
+          <div class="q-preview" id="q-preview">—</div>
+
+                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Whiteboard <span style="font-weight:400;color:var(--ink-4);">— students see this live under the question</span></div>
+          <div class="wb-wrap">
+            <div class="wb-toolbar">
+              <input type="color" id="wb-color" aria-label="Pen colour" value="#111111" onchange="wbSetColor(this.value)">
+              <input type="range" id="wb-width" aria-label="Pen thickness" min="1" max="12" value="3" oninput="wbSetWidth(this.value)" style="width:80px;">
+              <button class="btn btn--ghost btn--sm" onclick="wbUndo()"><i class="ti ti-arrow-back-up"></i> Undo</button>
+              <button class="btn btn--ghost btn--sm" onclick="wbClear()"><i class="ti ti-trash"></i> Clear</button>
+              <span id="wb-save-status" style="font-size:11px;color:var(--ink-4);margin-left:auto;"></span>
+            </div>
+            <canvas id="wb-canvas" width="560" height="300"></canvas>
+          </div>
+
+                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Responses</div>
+          <div class="answer-tally" id="answer-tally"></div>
+          <div style="font-size:11px;color:var(--ink-4);margin-top:8px;" id="answer-count"></div>
+        </div>
+
+                <div>
+          <div class="section-label" style="margin-bottom:12px;">Students</div>
+          <div class="student-answer-grid" id="student-grid"></div>
+        </div>
+      </div>
+    </div>
+
+        <div id="discussion-panel" style="display:none;"></div>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('tutor.html');
+
+if (!Auth.isTutor()) window.location.href = 'index.html';
+requireTutorKey('the roster');
+
+let STUDENTS = [];
+
+let sessionId = null;
+let session   = null;
+let questions = [];
+let answers   = {};
+let revealed  = {};
+let allSessionAnswers = [];
+
+const TH_SHEETS_URL = window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url') || '';
+if (!TH_SHEETS_URL) {
+  document.querySelector('.container').insertAdjacentHTML('afterbegin',
+    `<div style="background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);padding:12px 16px;border-radius:var(--r-md);margin-bottom:16px;font-size:13px;">
+      No Google Sheets URL configured — together-test needs one (Settings in cms/cms.html, or set <code>window.STS_SHEETS_URL</code>) since it syncs state through Sheets.
+    </div>`);
+}
+
+async function setup() {
+  const [quizzes, classes] = await Promise.all([
+    loadTSV('data/cohort_quizzes.tsv'),
+    loadTSV('data/classes.tsv'),
+  ]);
+
+  document.getElementById('quiz-select').innerHTML = quizzes.length
+    ? quizzes.map(q => `<option value="${q.id}">${q.title}</option>`).join('')
+    : '<option value="">No quizzes — create one in tutor dashboard</option>';
+
+  const cls = classes.filter(c => c.type === 'together' && c.status !== 'done');
+  document.getElementById('class-select').innerHTML = cls.length
+    ? cls.map(c => `<option value="${c.id}">${c.title} — ${c.date}</option>`).join('')
+    : '<option value="">No together-test classes scheduled</option>';
+}
+
+async function loadHistoricalSession(id) {
+  const [sessions, quizzes, allAnswers] = await Promise.all([
+    loadTSV('data/together_sessions.tsv'),
+    loadTSV('data/cohort_quizzes.tsv'),
+    loadTSV('data/together_answers.tsv'),
+  ]);
+  session = sessions.find(s => s.id === id);
+  if (!session) {
+    document.querySelector('.container').insertAdjacentHTML('beforeend', '<p class="text-muted" style="padding:40px;text-align:center;">Session not found.</p>');
+    return;
+  }
+  sessionId = id;
+  allSessionAnswers = allAnswers.filter(a => a.session_id === id);
+  await loadStudentsForSession(session.class_id, allSessionAnswers);
+
+  const quiz = quizzes.find(q => q.id === session.quiz_id);
+  if (quiz) {
+    await loadQbankTSVs();
+    questions = selectQuestions({ ids: quiz.question_ids.split(',').map(s => s.trim()) });
+  }
+
+  document.getElementById('setup-panel').style.display = 'none';
+  buildDiscussion();
+}
+
+const historicalId = new URLSearchParams(location.search).get('session');
+if (historicalId) loadHistoricalSession(historicalId);
+else setup();
+
+async function loadStudentsForSession(class_id, allAnswers) {
+  const [classes, students] = await Promise.all([
+    loadTSV('data/classes.tsv'),
+    loadTSV('data/students.tsv'),
+  ]);
+  const cls = classes.find(c => c.id === class_id);
+  const nameByCode = {};
+  students.forEach(s => { nameByCode[s.code] = s.name; });
+
+  let codes = cls?.student_codes ? cls.student_codes.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const answeredCodes = (allAnswers || []).map(a => a.student_code).filter(Boolean);
+  answeredCodes.forEach(c => { if (!codes.includes(c)) codes.push(c); });
+
+  STUDENTS = codes.map(code => ({ code, name: nameByCode[code] || code }));
+}
+
+async function createSession() {
+  const quiz_id  = document.getElementById('quiz-select').value;
+  const class_id = document.getElementById('class-select').value;
+  if (!quiz_id) { toast('Select a quiz first.', 'error'); return; }
+  if (!TH_SHEETS_URL) { toast('Set a Sheets web app URL first.', 'error'); return; }
+
+  try {
+    sessionId = 'TS' + Date.now();
+    session = {
+      id: sessionId, class_id, quiz_id, status: 'waiting', current_question_idx: 0,
+      started_at: '', ended_at: '', pace_mode: 'tutor_paced', tutor_code: 'TUTOR',
+    };
+    await loadStudentsForSession(class_id, []);
+    await sheetsPost('insert', 'together_sessions', session);
+
+    await loadQbankTSVs();
+    const quizzes  = await loadTSV('data/cohort_quizzes.tsv');
+    const quiz     = quizzes.find(q => q.id === quiz_id);
+    if (quiz) {
+      const ids = quiz.question_ids.split(',').map(s=>s.trim());
+      questions = selectQuestions({ ids });
+    }
+
+    document.getElementById('setup-panel').style.display = 'none';
+    document.getElementById('host-panel').style.display  = '';
+    document.getElementById('host-session-id').textContent = sessionId;
+    const link = `${location.origin}${location.pathname.replace('together-host.html','together.html')}?session=${sessionId}`;
+    document.getElementById('student-link').textContent = link;
+    document.getElementById('host-title').textContent = quiz?.title || 'Together Test';
+
+    initWhiteboard();
+    renderStudentGrid(0);
+    renderQuestion(0);
+    startPolling();
+    toast('Session created. Share the link with students.', 'success');
+  } catch(e) {
+    toast('Could not create session: ' + e.message, 'error');
+  }
+}
+
+let pollTimer = null;
+function startPolling() {
+  pollOnce();
+  pollTimer = setInterval(pollOnce, 3000);
+}
+async function pollOnce() {
+  if (!sessionId) return;
+  try {
+    const idx = Number(session?.current_question_idx || 0);
+    const r = await fetch(`${TH_SHEETS_URL}?sheet=together_poll&session_id=${sessionId}&question_idx=${idx}`);
+    const json = await r.json();
+    if (!json?.ok) return;
+
+    const prevIdx = Number(session?.current_question_idx || 0);
+    const prevStatus = session?.status;
+    if (json.session) session = json.session;
+
+    allSessionAnswers = json.answers || [];
+    answers = {};
+    allSessionAnswers.forEach(a => {
+      const qi = Number(a.question_idx);
+      if (!answers[qi]) answers[qi] = {};
+      answers[qi][a.student_code] = { answer: a.answer, correct: a.correct === '1' || a.correct === 1 };
+    });
+
+    const newIdx = Number(session?.current_question_idx || 0);
+    if (newIdx !== prevIdx || session?.status !== prevStatus) {
+      updateControls();
+      renderQuestion(newIdx);
+      loadWhiteboard(newIdx);
+    }
+    renderStudentGrid(newIdx);
+    renderTally(newIdx);
+  } catch { }
+}
+
+async function control(action) {
+  if (!sessionId || !session) return;
+
+  if ((action === 'next' || action === 'prev' || action === 'start') && !questions.length) {
+    toast('This session has no questions — pick a quiz that has questions in it.', 'error');
+    return;
+  }
+
+  let patch = {};
+  const idx = Number(session.current_question_idx || 0);
+  if (action === 'start') patch = { status:'active', started_at:new Date().toISOString(), current_question_idx:0 };
+  if (action === 'next')  patch = { current_question_idx: Math.min(idx + 1, Math.max(questions.length - 1, 0)) };
+  if (action === 'prev')  patch = { current_question_idx: Math.max(idx - 1, 0) };
+  if (action === 'end')   patch = { status:'completed', ended_at:new Date().toISOString() };
+
+  Object.assign(session, patch);
+  updateControls();
+  const newIdx = Number(session.current_question_idx);
+  renderQuestion(newIdx);
+  loadWhiteboard(newIdx);
+  if (action === 'end') { clearInterval(pollTimer); buildDiscussion(); }
+
+  await sheetsPost('update', 'together_sessions', patch, { id_field:'id', id_value:sessionId });
+}
+
+function updateControls() {
+  const active = session?.status === 'active';
+  const ended  = session?.status === 'completed';
+  document.getElementById('btn-start').disabled  = active || ended;
+  document.getElementById('btn-prev').disabled   = !active;
+  document.getElementById('btn-next').disabled   = !active;
+  document.getElementById('btn-reveal').disabled = !active;
+  document.getElementById('btn-end').disabled    = !active;
+  const badge = document.getElementById('host-status-badge');
+  badge.textContent = session?.status || 'waiting';
+  badge.className   = `badge ${active?'badge--success':ended?'badge--muted':'badge--warning'}`;
+}
+
+function revealAnswer() {
+  const idx = Number(session?.current_question_idx || 0);
+  revealed[idx] = true;
+  renderStudentGrid(idx);
+  renderTally(idx);
+}
+
+function renderQuestion(idx) {
+  const q = questions[idx];
+  document.getElementById('q-idx-label').textContent = `${idx+1} of ${questions.length}`;
+  document.getElementById('q-preview').innerHTML = q
+    ? `${stimulusHTML(q)}
+       <div style="font-size:13px;font-weight:500;margin-bottom:10px;">${q.question}</div>
+       <div style="font-size:12px;color:var(--ink-3);">Answer: ${isGridQuestion(q) ? (q.answer_value || q.answer) : q.answer} · ${q.skill?.replace(/_/g,' ')}</div>`
+    : '—';
+  renderMath(document.getElementById('q-preview'));
+  renderTally(idx);
+}
+
+function renderStudentGrid(idx) {
+  const ans = answers[idx] || {};
+  const rev = revealed[idx];
+  document.getElementById('student-grid').innerHTML = STUDENTS.map(s => {
+    const a = ans[s.code];
+    let cls = ''; let status = 'waiting';
+    if (a && rev)      { cls = a.correct ? 'correct' : 'wrong'; status = a.correct ? `✓ ${a.answer}` : `✗ ${a.answer}`; }
+    else if (a)        { cls = 'answered'; status = 'answered'; }
+    return `<div class="student-slot ${cls}">
+      <div class="student-slot__name">${s.name}</div>
+      <div class="student-slot__status">${status}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTally(idx) {
+  const q   = questions[idx];
+  const ans = answers[idx] || {};
+  const rev = revealed[idx];
+  const el  = document.getElementById('answer-tally');
+  const cnt = document.getElementById('answer-count');
+  const total = Object.keys(ans).length;
+  cnt.textContent = `${total}/${STUDENTS.length} answered`;
+
+  const choices = parseChoices(q);
+  if (!choices.length) { el.innerHTML = ''; return; }
+  const counts  = {};
+  Object.values(ans).forEach(a => { counts[a.answer] = (counts[a.answer]||0) + 1; });
+  const maxCnt  = Math.max(...Object.values(counts), 0);
+
+  el.innerHTML = choices.map(c => {
+    const key   = c.key;
+    const n     = counts[key] || 0;
+    const isCorrect = rev && checkAnswer(q, key);
+    const isMost    = n === maxCnt && n > 0;
+    return `<div class="tally-choice ${isCorrect?'correct-key':isMost?'most':''}">
+      <div class="tally-choice__key">${key}</div>
+      <div class="tally-choice__count">${n}</div>
+    </div>`;
+  }).join('');
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(document.getElementById('student-link').textContent).then(() => toast('Link copied'));
+}
+
+let wbCanvas = null;
+let wbSaveTimer = null;
+let wbSuppressSave = false;
+
+function initWhiteboard() {
+  wbCanvas = new fabric.Canvas('wb-canvas', { isDrawingMode: true });
+  wbCanvas.freeDrawingBrush.color = document.getElementById('wb-color').value;
+  wbCanvas.freeDrawingBrush.width = Number(document.getElementById('wb-width').value);
+  wbCanvas.on('path:created', scheduleWbSave);
+  wbCanvas.on('object:modified', scheduleWbSave);
+  loadWhiteboard(0);
+}
+function wbSetColor(hex) { if (wbCanvas) wbCanvas.freeDrawingBrush.color = hex; }
+function wbSetWidth(px)  { if (wbCanvas) wbCanvas.freeDrawingBrush.width = Number(px); }
+function wbUndo() {
+  if (!wbCanvas) return;
+  const objs = wbCanvas.getObjects();
+  if (objs.length) { wbCanvas.remove(objs[objs.length - 1]); scheduleWbSave(); }
+}
+function wbClear() {
+  if (!wbCanvas) return;
+  wbCanvas.clear();
+  scheduleWbSave();
+}
+function scheduleWbSave() {
+  if (wbSuppressSave) return;
+  clearTimeout(wbSaveTimer);
+  document.getElementById('wb-save-status').textContent = 'Saving…';
+  wbSaveTimer = setTimeout(saveWhiteboard, 700);
+}
+async function saveWhiteboard() {
+  if (!sessionId || !wbCanvas) return;
+  const idx = Number(session?.current_question_idx || 0);
+  const scene_json = JSON.stringify(wbCanvas.toJSON());
+  await sheetsPost('save_whiteboard', null, { session_id: sessionId, question_idx: idx, scene_json });
+  document.getElementById('wb-save-status').textContent = 'Saved';
+  setTimeout(() => { document.getElementById('wb-save-status').textContent = ''; }, 1500);
+}
+async function loadWhiteboard(idx) {
+  if (!wbCanvas) return;
+  wbSuppressSave = true;
+  wbCanvas.clear();
+  try {
+    const r = await fetch(`${TH_SHEETS_URL}?sheet=whiteboards&session_id=${sessionId}&question_idx=${idx}`);
+    const json = await r.json();
+    const row = json?.rows?.[0];
+    if (row?.scene_json) await new Promise(res => wbCanvas.loadFromJSON(row.scene_json, () => { wbCanvas.renderAll(); res(); }));
+  } catch {}
+  wbSuppressSave = false;
+}
+
+function nameOf(code) { return STUDENTS.find(s => s.code === code)?.name || code; }
+
+function buildDiscussion() {
+  const el = document.getElementById('discussion-panel');
+  document.getElementById('host-panel').style.display = 'none';
+  el.style.display = '';
+
+  const total = questions.length;
+  const respondedCodes = [...new Set(allSessionAnswers.map(a => a.student_code))];
+
+  const totalAnswers  = allSessionAnswers.length;
+  const totalCorrect  = allSessionAnswers.filter(a => a.correct === '1' || a.correct === 1).length;
+  const classAccuracy = totalAnswers ? Math.round(totalCorrect / totalAnswers * 100) : 0;
+  const timedAnswers  = allSessionAnswers.filter(a => a.time_ms);
+  const avgTimeSec    = timedAnswers.length
+    ? timedAnswers.reduce((s, a) => s + Number(a.time_ms), 0) / timedAnswers.length / 1000
+    : 0;
+
+  const byStudentScore = {};
+  allSessionAnswers.forEach(a => {
+    if (!byStudentScore[a.student_code]) byStudentScore[a.student_code] = { correct: 0, total: 0 };
+    byStudentScore[a.student_code].total++;
+    if (a.correct === '1' || a.correct === 1) byStudentScore[a.student_code].correct++;
+  });
+  const studentRanking = Object.entries(byStudentScore)
+    .map(([code, v]) => ({ code, name: nameOf(code), correct: v.correct, total: v.total, pct: v.total ? Math.round(v.correct / v.total * 100) : 0 }))
+    .sort((a, b) => b.correct - a.correct || b.pct - a.pct);
+
+  const perQuestion = questions.map((q, idx) => {
+    const qAnswers = allSessionAnswers.filter(a => Number(a.question_idx) === idx);
+    const correct  = qAnswers.filter(a => a.correct === '1' || a.correct === 1).length;
+    const timed    = qAnswers.filter(a => a.time_ms);
+    const avgMs    = timed.length ? timed.reduce((s, a) => s + Number(a.time_ms), 0) / timed.length : 0;
+    return { idx, q, responded: qAnswers.length, correct, pct: qAnswers.length ? Math.round(correct / qAnswers.length * 100) : 0, avgSec: avgMs / 1000, answers: qAnswers };
+  }).filter(pq => pq.responded > 0);
+  const perQuestionByAccuracy = [...perQuestion].sort((a, b) => a.pct - b.pct);
+  const perQuestionByTime     = [...perQuestion].sort((a, b) => b.avgSec - a.avgSec);
+
+  const byDomain = {};
+  allSessionAnswers.forEach(a => {
+    const q = questions[Number(a.question_idx)];
+    if (!q?.domain) return;
+    if (!byDomain[q.domain]) byDomain[q.domain] = { correct: 0, total: 0 };
+    byDomain[q.domain].total++;
+    if (a.correct === '1' || a.correct === 1) byDomain[q.domain].correct++;
+  });
+
+  const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'Geometry', psda:'Data Analysis' };
+  const accColor = pct => pct >= 70 ? 'var(--green)' : pct >= 55 ? 'var(--amber)' : 'var(--red)';
+
+  el.innerHTML = `
+    <div style="margin-top:8px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:8px;">
+        <h2>Class discussion</h2>
+        <span class="text-sm text-muted">${respondedCodes.length} of ${STUDENTS.length} students answered at least one question</span>
+      </div>
+
+      <div class="disc-stat-grid">
+        <div class="disc-stat"><div class="disc-stat__label">Class accuracy</div><div class="disc-stat__value">${classAccuracy}%</div></div>
+        <div class="disc-stat"><div class="disc-stat__label">Avg. time per answer</div><div class="disc-stat__value">${avgTimeSec.toFixed(1)}s</div></div>
+        <div class="disc-stat"><div class="disc-stat__label">Questions</div><div class="disc-stat__value">${total}</div></div>
+        <div class="disc-stat"><div class="disc-stat__label">Answers logged</div><div class="disc-stat__value">${totalAnswers}</div></div>
+      </div>
+
+      ${Object.keys(byDomain).length > 1 ? `
+      <div class="disc-section">
+        <div class="disc-section__label">Class accuracy by domain</div>
+        ${Object.entries(byDomain).map(([d, v]) => {
+          const pct = v.total ? Math.round(v.correct / v.total * 100) : 0;
+          return `<div class="bar-row">
+            <div class="bar-row__label">${DOMAIN_LABELS[d] || d}</div>
+            <div class="bar-track"><div class="bar-fill" data-pct="${pct}" style="background:${accColor(pct)};"></div></div>
+            <div class="bar-row__value">${v.correct}/${v.total}</div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+
+      <div class="disc-section">
+        <div class="disc-section__label">Questions to review — lowest accuracy first</div>
+        ${perQuestionByAccuracy.map(pq => `<div class="bar-row">
+          <div class="bar-row__label">Q${pq.idx + 1} — ${(pq.q.skill || pq.q.domain || '').replace(/_/g,' ')}</div>
+          <div class="bar-track"><div class="bar-fill" data-pct="${pq.pct}" style="background:${accColor(pq.pct)};"></div></div>
+          <div class="bar-row__value">${pq.correct}/${pq.responded}</div>
+        </div>`).join('')}
+      </div>
+
+      <div class="disc-section">
+        <div class="disc-section__label">What the class picked, per question — for spotting a shared misconception</div>
+        <div class="qdist-grid">
+          ${perQuestion.filter(pq => !isGridQuestion(pq.q) && pq.q.choices).map(pq => {
+            const keys = parseChoices(pq.q).map(c => c.key);
+            const counts = {};
+            keys.forEach(k => { counts[k] = 0; });
+            pq.answers.forEach(a => { if (counts[a.answer] !== undefined) counts[a.answer]++; });
+            const max = Math.max(...Object.values(counts), 1);
+            return `<div class="qdist-card">
+              <div class="qdist-card__label">Q${pq.idx + 1} — answer: ${pq.q.answer}</div>
+              <div class="qdist-bars">
+                ${keys.map(k => `<div class="qdist-seg ${checkAnswer(pq.q, k) ? 'correct' : ''}">
+                  <div class="qdist-seg__fill" data-h="${Math.round(counts[k] / max * 100)}"></div>
+                  <div class="qdist-seg__key">${k}·${counts[k]}</div>
+                </div>`).join('')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="disc-section">
+        <div class="disc-section__label">Student scores, this session</div>
+        ${studentRanking.map(s => `<div class="bar-row">
+          <div class="bar-row__label">${s.name}</div>
+          <div class="bar-track"><div class="bar-fill" data-pct="${s.pct}" style="background:${accColor(s.pct)};"></div></div>
+          <div class="bar-row__value">${s.correct}/${s.total}</div>
+        </div>`).join('')}
+      </div>
+
+      ${perQuestionByTime.length ? `
+      <div class="disc-section">
+        <div class="disc-section__label">Average time per question — slowest first</div>
+        ${perQuestionByTime.map(pq => {
+          const maxSec = perQuestionByTime[0].avgSec || 1;
+          const pct = Math.round(pq.avgSec / maxSec * 100);
+          return `<div class="bar-row">
+            <div class="bar-row__label">Q${pq.idx + 1} — ${(pq.q.skill || pq.q.domain || '').replace(/_/g,' ')}</div>
+            <div class="bar-track"><div class="bar-fill" data-pct="${pct}" style="background:var(--ink-3);"></div></div>
+            <div class="bar-row__value">${pq.avgSec.toFixed(1)}s</div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+
+      <div style="margin-top:28px;display:flex;gap:10px;">
+        <a href="leaderboard.html" class="btn btn--outline">Full leaderboard</a>
+        <a href="tutor.html" class="btn btn--primary">Back to dashboard</a>
+      </div>
+    </div>`;
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('.bar-fill').forEach(f => { f.style.width = f.dataset.pct + '%'; });
+    document.querySelectorAll('.qdist-seg__fill').forEach(f => { f.style.height = f.dataset.h + '%'; });
+  }));
+}
+</script>
+</body>
+</html>

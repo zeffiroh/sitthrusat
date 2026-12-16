@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="What SitThruSAT costs: classes, 1:1 sessions, mocks and lecture access.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .pricing-wrap { max-width: 780px; margin: 0 auto; }
+    .free-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border: 1px solid var(--border); border-radius: var(--r-lg);
+      margin-bottom: 12px; gap: 16px; flex-wrap: wrap;
+    }
+    .free-row__items { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); }
+    .free-row__item  { display: flex; align-items: center; gap: 6px; }
+    .free-row__item i { color: var(--green); }
+
+    .cost-table { width: 100%; border-collapse: collapse; }
+    .cost-table th { text-align: left; font-size: 11px; color: var(--ink-3); font-weight: 400; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .cost-table td { padding: 14px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .cost-table tr:last-child td { border-bottom: none; }
+    .cost-table__name  { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+    .cost-table__sub   { font-size: 11px; color: var(--ink-3); }
+    .cost-table__price { font-size: 16px; font-weight: 600; white-space: nowrap; }
+    .cost-table__psub  { font-size: 10px; color: var(--ink-4); }
+
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="pricing-wrap">
+
+      <div style="margin-bottom:36px;">
+        <h2>Pricing</h2>
+        <p>Pay for what you use. Wallet-based — recharge and spend. No subscriptions, no lock-in.</p>
+      </div>
+
+            <div class="section-label" style="margin-bottom:12px;">Always free · no account needed</div>
+      <div class="free-row" style="margin-bottom:28px;">
+        <div class="free-row__items">
+          <span class="free-row__item"><i class="ti ti-check"></i> Diagnostic</span>
+          <span class="free-row__item"><i class="ti ti-check"></i> All four sectionals</span>
+          <span class="free-row__item"><i class="ti ti-check"></i> 2 mini mocks</span>
+          <span class="free-row__item"><i class="ti ti-check"></i> Free lectures</span>
+          <span class="free-row__item"><i class="ti ti-check"></i> Blog & notes</span>
+        </div>
+        <span class="badge badge--free" style="font-size:13px;padding:6px 14px;">₹ 0</span>
+      </div>
+
+            <div class="section-label" style="margin-bottom:14px;">What costs what</div>
+      <table class="cost-table" style="margin-bottom:32px;">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>What it is</th>
+            <th style="text-align:right;">Price</th>
+            <th>Tier</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="cost-table__name">Practice quizzes & games</div><div class="cost-table__sub">Untimed · instant feedback · unlimited</div></td>
+            <td><span class="text-sm text-muted">After sign-in</span></td>
+            <td style="text-align:right;"><div class="cost-table__price">Free</div></td>
+            <td><span class="badge badge--student">Student</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Member lectures</div><div class="cost-table__sub">All locked videos unlocked permanently</div></td>
+            <td><span class="text-sm text-muted">One-time wallet debit</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="member_lectures"></div><div class="cost-table__psub">one-time</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Full mock</div><div class="cost-table__sub">44 questions · adaptive · timed · Bluebook format</div></td>
+            <td><span class="text-sm text-muted">Per attempt</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="mock"></div><div class="cost-table__psub">per attempt</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Drills & adaptive sets</div><div class="cost-table__sub">Skill-targeted · unlimited runs</div></td>
+            <td><span class="text-sm text-muted">Monthly access</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="drills"></div><div class="cost-table__psub">per month</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Group class</div><div class="cost-table__sub">Live · 60–90 min · up to 8 students</div></td>
+            <td><span class="text-sm text-muted">Per session, includes recording</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="group"></div><div class="cost-table__psub">per session</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Together-test</div><div class="cost-table__sub">Tutor-run · synced · group</div></td>
+            <td><span class="text-sm text-muted">Per session</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="together"></div><div class="cost-table__psub">per session</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">1:1 session</div><div class="cost-table__sub">Private · 45–60 min · with your tutor</div></td>
+            <td><span class="text-sm text-muted">Per session, includes recording</span></td>
+            <td style="text-align:right;"><div class="cost-table__price" data-price="one_on_one"></div><div class="cost-table__psub">per session</div></td>
+            <td><span class="badge badge--paid">Member</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+            <div class="section-label" style="margin-bottom:14px;">Recharge your wallet</div>
+      <div style="margin-bottom:28px;padding:20px 24px;border:1px solid var(--border);border-radius:var(--r-lg);">
+        <p class="text-sm text-muted" style="margin-bottom:14px;">
+          Everything above is charged from one wallet balance, each at the price listed in the table.
+          Top up any amount you like — there are no fixed packs.
+        </p>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <button class="btn btn--primary" onclick="openRecharge()">Top up wallet</button>
+          <span class="text-sm text-muted" id="pricing-balance"></span>
+        </div>
+      </div>
+
+            <div style="margin-top:24px;text-align:center;padding:20px;border-top:1px solid var(--border);">
+        <p class="text-sm text-muted">
+          Need financial support? Talk to your tutor about a scholarship.
+          Approved students get selected sessions at zero cost.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('');
+
+(async () => {
+  if (!Auth.get()?.code) return;
+  const el = document.getElementById('pricing-balance');
+  if (!el) return;
+  const balance = await getWalletBalance();
+  el.textContent = `Current balance: ₹${balance.toLocaleString('en-IN')}`;
+})();
+</script>
+</body>
+</html>

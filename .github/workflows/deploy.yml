@@ -1,0 +1,41 @@
+name: Deploy site
+on:
+  pull_request: { branches: [main] }
+  push: { branches: [main] }
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/build-content.py && python scripts/check-content.py
+      - run: node --check app/shared.js && node --check app/neon.js &&node --check sw.js && node --check config.js
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages }
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      VAULT_MASTER_KEY: ${{ secrets.VAULT_MASTER_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install cryptography "psycopg[binary]"
+      - run: python scripts/build-content.py
+      - name: Assemble site, encrypt paid content, drop its plaintext
+        run: |
+          mkdir _site
+          cp -r *.html config.js manifest.json sw.js app css data icons _site/
+          python scripts/publish.py build _site
+      - name: Sync catalog + keys to Neon
+        run: python scripts/publish.py sync
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - uses: actions/deploy-pages@v4

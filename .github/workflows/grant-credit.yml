@@ -1,0 +1,29 @@
+name: Grant credit or access
+# Actions tab -> "Grant credit or access" -> Run workflow. Only repo writers (you) can run it.
+on:
+  workflow_dispatch:
+    inputs:
+      student_code: { description: 'Student code (e.g. STS1A2B3C)', required: true }
+      amount:       { description: 'Credits (leave empty if granting an item)', required: false }
+      kind:         { description: 'scholarship | refund | recharge', required: false, default: scholarship }
+      reason:       { description: 'Reason', required: false, default: Tutor credit }
+      item_id:      { description: 'Catalog item id to grant free (instead of credits)', required: false }
+
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install "psycopg[binary]"
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CODE: ${{ inputs.student_code }}
+          AMOUNT: ${{ inputs.amount }}
+          KIND: ${{ inputs.kind }}
+          REASON: ${{ inputs.reason }}
+          ITEM: ${{ inputs.item_id }}
+        run: |
+          if [ -n "$ITEM" ]; then python scripts/grant-credit.py "$CODE" "$ITEM" --item
+          else python scripts/grant-credit.py "$CODE" "$AMOUNT" "$KIND" "$REASON"; fi

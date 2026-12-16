@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Work through an SAT Math practice set with instant feedback.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .quiz-layout {
+      display: grid; grid-template-columns: 1fr 280px; gap: 32px;
+      max-width: 960px; margin: 0 auto; padding: calc(var(--nav-h) + var(--s7)) var(--s6) var(--s8);
+    }
+    .quiz-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .quiz-header__title { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+    .quiz-header__qnum  { font-size: 13px; color: var(--ink-3); }
+    .timer-display {
+      font-size: 20px; font-weight: 500; letter-spacing: -.02em;
+      font-family: var(--font-mono); color: var(--ink);
+    }
+    .timer-display.warn  { color: var(--amber); }
+    .timer-display.crit  { color: var(--red); }
+
+    .q-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+    
+    .q-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    @media (min-width: 769px) { .q-footer { display: none; } }
+    
+    .quiz-sidebar { position: sticky; top: calc(var(--nav-h) + 20px); }
+    .dot-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+    .dot-grid__item {
+      width: 28px; height: 28px; border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+      background: var(--paper); color: var(--ink-3); transition: all .1s;
+    }
+    .dot-grid__item.current  { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+    .dot-grid__item.correct  { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+    .dot-grid__item.wrong    { background: var(--red-bg);   border-color: var(--red-bd);   color: var(--red); }
+    .dot-grid__item.skipped  { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); }
+    
+    .dot-grid__item.answered { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    
+    .q-dot-hit {
+      padding: 10px 0; border: 0; background: none; cursor: pointer;
+      display: flex; align-items: center; min-height: 26px; line-height: 0;
+    }
+    .q-dot-hit .q-dot { display: block; }
+    .q-dot-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+    .q-dot--skipped  { background: var(--amber); }
+    .q-dot--answered { background: var(--ink-3); }
+    
+    .q-choice--selected { border-color: var(--ink); background: var(--paper-2); color: var(--ink); }
+    
+    .results-wrap { max-width: 640px; margin: calc(var(--nav-h) + var(--s7)) auto var(--s8); text-align: center; }
+    .results-score { font-size: 56px; font-weight: 500; letter-spacing: -.04em; }
+    .results-breakdown { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 32px 0; }
+    .results-domain { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-lg); text-align: left; }
+    .results-domain__score { font-size: 22px; font-weight: 500; }
+    .results-domain__label { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+    
+    .review-wrap { max-width: 720px; margin: calc(var(--nav-h) + var(--s7)) auto var(--s8); padding: 0 var(--s6); }
+    .review-filter-row { display: flex; gap: 8px; margin: 16px 0 8px; flex-wrap: wrap; }
+    .review-filter-pill {
+      padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--paper); color: var(--ink-3); cursor: pointer;
+    }
+    .review-filter-pill.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .review-item { padding: 20px 0; border-bottom: 1px solid var(--border); }
+    .review-item:last-child { border-bottom: none; }
+    .review-item__head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+    .review-item__mark { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+    .review-item__mark--correct { color: var(--green); }
+    .review-item__mark--wrong   { color: var(--red); }
+    .review-item__mark--skipped { color: var(--amber); }
+    .review-item__num { font-size: 12px; color: var(--ink-3); }
+
+    @media (max-width: 768px) {
+      .quiz-layout { grid-template-columns: 1fr; }
+      .quiz-sidebar { display: none; }
+      .results-breakdown { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<div id="app">
+    <div style="display:flex;align-items:center;justify-content:center;height:60vh;">
+    <p class="text-muted">Loading questions…</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('practice.html');
+
+const p = new URLSearchParams(location.search);
+const MODE     = p.get('mode') || 'quiz';
+const DOMAIN   = p.get('domain') || '';
+const SKILL    = p.get('skill') || '';
+const COUNT    = parseInt(p.get('count')) || 10;
+const TIMED    = p.get('timed') === '1';
+const MINUTES  = parseInt(p.get('minutes')) || 0;
+const DIFF     = p.get('difficulty') || '';
+
+const MODE_LABELS = {
+  diagnostic: 'Diagnostic',
+  sectional:  'Sectional',
+  mini_mock:  'Mini mock',
+  drill:      'Drill',
+  adaptive:   'Adaptive set',
+  mock:       'Full mock',
+};
+
+const DEFER = TIMED;
+
+const GRID_RATIO = ['diagnostic','sectional','mini_mock','mock'].includes(MODE) ? 0.25 : null;
+
+let questions = [];
+let current   = 0;
+let answers   = {};
+let timeLeft  = MINUTES * 60;
+let timerInterval;
+let started = false;
+let startedAt = 0;
+let elapsedMs = 0;
+let recorded = false;
+let reviewFilter = 'all';
+
+async function init() {
+  await loadQbankTSVs(MODE === 'adaptive' ? {} : { domain: DOMAIN, skill: SKILL });
+
+  if (MODE === 'adaptive') {
+    const progress = getProgressCache();
+    const rows = Object.entries(progress).map(([skill, v]) => ({ skill, ...v }));
+    questions = buildAdaptiveSet(rows, COUNT || 12);
+  } else {
+    const opts = { count: COUNT };
+    if (DOMAIN) opts.domain = DOMAIN;
+    if (SKILL)  opts.skill  = SKILL;
+    if (DIFF)   opts.difficulties = DIFF.split(',');
+    if (GRID_RATIO !== null) opts.gridRatio = GRID_RATIO;
+    questions = selectQuestions(opts);
+  }
+
+  if (!questions.length) {
+    document.getElementById('app').innerHTML = `
+      <div style="text-align:center;padding:80px 20px;">
+        <p class="text-muted">No questions found for this filter. The question bank is still being built.</p>
+        <a href="practice.html" class="btn btn--outline" style="margin-top:20px;">Back to practice</a>
+      </div>`;
+    return;
+  }
+
+  startedAt = Date.now();
+  renderQuiz();
+  if (TIMED) startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft = Math.max(0, timeLeft - 1);
+    updateTimerDisplay();
+    if (timeLeft <= 0) { clearInterval(timerInterval); showResults(); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer');
+  if (!el) return;
+  const m = Math.floor(timeLeft / 60).toString().padStart(2,'0');
+  const s = (timeLeft % 60).toString().padStart(2,'0');
+  el.textContent = `${m}:${s}`;
+  el.className = 'timer-display' + (timeLeft < 60 ? ' crit' : timeLeft < 180 ? ' warn' : '');
+}
+
+function correctAnswerText(q) {
+  return isGridQuestion(q)
+    ? String(q.answer_value ?? '').trim()
+    : String(q.answer || '').trim().toUpperCase();
+}
+
+function questionCardHTML(i, { reveal, interactive, gridAnswer = true }) {
+  const q = questions[i];
+  const a = answers[i];
+  const answered = a !== undefined && a !== 'skip';
+  const isGrid = isGridQuestion(q);
+  const correctKey = correctAnswerText(q);
+
+  const answerHTML = isGrid
+    ? `<div>
+        <input type="text" class="spr-input" ${interactive ? 'id="spr-input"' : ''} aria-label="Your answer. Decimals and fractions accepted." inputmode="decimal" autocomplete="off"
+          value="${answered ? (a.spr_value ?? '') : ''}"
+          ${interactive ? '' : 'disabled'}
+          onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();submitGridIn();}">
+        <div class="spr-hint">Enter your answer. Decimals and fractions accepted.</div>
+        ${interactive ? `<button class="btn btn--primary btn--sm" style="margin-top:12px;" onclick="submitGridIn()">Submit →</button>` : ''}
+      </div>`
+    : `<div class="q-choices" id="choices">
+        ${parseChoices(q).map((c, ci) => {
+          let cls = '';
+          if (reveal && answered) {
+            if (c.key === correctKey) cls = 'q-choice--reveal';
+            if (a.chosen === c.key) cls = a.correct ? 'q-choice--correct' : 'q-choice--wrong';
+          } else if (answered && a.chosen === c.key) {
+            cls = 'q-choice--selected';
+          }
+          return `<button class="q-choice ${cls}" data-idx="${ci}" data-key="${c.key}" ${interactive ? '' : 'disabled'}>
+            <span class="q-choice__key">${c.key}</span>
+            <span>${c.text}</span>
+          </button>`;
+        }).join('')}
+      </div>`;
+
+  const gridAnswerLine = (gridAnswer && isGrid && !(answered && a.correct) && correctKey)
+    ? `<p style="margin-top:6px;font-size:13px;"><strong>Correct answer:</strong> ${correctKey}</p>` : '';
+
+  const feedbackHTML = (reveal && answered) ? `
+    <div class="q-feedback q-feedback--${a.correct ? 'correct' : 'wrong'}" style="margin-top:20px;">
+      <strong>${a.correct ? '✓ Correct' : '✗ Incorrect'}</strong>
+      ${gridAnswerLine}
+      ${q.explanation ? `<p style="margin-top:6px;font-size:13px;">${q.explanation}</p>` : ''}
+    </div>` : '';
+
+  return `${stimulusHTML(q)}<p class="q-stem">${q.question}</p>${answerHTML}${feedbackHTML}`;
+}
+
+function dotState(i, prefix) {
+  if (i === current) return prefix + 'current';
+  if (answers[i] === undefined) return '';
+  if (answers[i] === 'skip') return prefix + 'skipped';
+  if (DEFER) return prefix + 'answered';
+  return answers[i].correct ? prefix + 'correct' : prefix + 'wrong';
+}
+function dotLabel(i) {
+  if (answers[i] === undefined) return ', unanswered';
+  if (answers[i] === 'skip') return ', skipped';
+  if (DEFER) return ', answered';
+  return answers[i].correct ? ', correct' : ', incorrect';
+}
+
+function tallyHTML() {
+  const vals = Object.values(answers);
+  if (DEFER) {
+    const done = vals.filter(a => a !== 'skip').length;
+    return `${done} of ${questions.length} answered`;
+  }
+  const correct = vals.filter(a => a !== 'skip' && a.correct).length;
+  const wrong   = vals.filter(a => a !== 'skip' && a.correct === false).length;
+  return `<span style="color:var(--green);">✓</span> ${correct} correct
+    &nbsp;&nbsp;<span style="color:var(--red);">✗</span> ${wrong} wrong`;
+}
+
+function renderQuiz() {
+  const q = questions[current];
+  if (!q) { showResults(); return; }
+
+  const isTimed = TIMED;
+  const answered = answers[current] !== undefined && answers[current] !== 'skip';
+  const cardHTML = questionCardHTML(current, {
+    reveal: !DEFER,
+    interactive: DEFER || !answered,
+  });
+
+  document.getElementById('app').innerHTML = `
+  <div class="quiz-layout">
+    <div>
+      <!-- Header -->
+      <div class="quiz-header">
+        <div>
+          <div class="quiz-header__title">${MODE_LABELS[MODE] || MODE}${DOMAIN ? ` — ${DOMAIN.replace(/_/g,' ')}` : ''}${SKILL ? ` — ${SKILL.replace(/_/g,' ')}` : ''}</div>
+          <div class="quiz-header__qnum">Question ${current+1} of ${questions.length}</div>
+        </div>
+        ${isTimed ? `<div id="timer" class="timer-display">${String(Math.floor(MINUTES*60/60)).padStart(2,'0')}:00</div>` : ''}
+      </div>
+
+      <!-- Progress dots double as the navigator — on phones they are the
+           only one, since the sidebar is hidden below 768px. -->
+      <div class="q-progress-dots" style="margin-bottom:24px;">
+        ${questions.map((_,i) =>
+          `<button class="q-dot-hit" aria-label="Question ${i+1}${dotLabel(i)}" onclick="goTo(${i})"><span class="q-dot ${dotState(i,'q-dot--')}"></span></button>`
+        ).join('')}
+      </div>
+
+      <!-- Question -->
+      <div class="card" style="margin-bottom:0;">
+        ${cardHTML}
+      </div>
+
+      <!-- Nav -->
+      <div class="q-nav">
+        <button class="btn btn--outline btn--sm" onclick="goTo(${current-1})" ${current === 0 ? 'disabled' : ''}>
+          <i class="ti ti-arrow-left"></i> Previous
+        </button>
+        ${DEFER || answered
+          ? `<button class="btn btn--primary btn--sm" onclick="goNext()">
+              ${current < questions.length - 1 ? 'Next question →' : 'See results →'}
+             </button>`
+          : `<button class="btn btn--ghost btn--sm" onclick="skipQuestion()">Skip</button>`}
+      </div>
+
+      <!-- Tally + end, in the main column so phones keep them -->
+      <div class="q-footer">
+        <div class="text-sm text-muted">${tallyHTML()}</div>
+        <button class="btn btn--outline btn--sm" onclick="showResults()">End &amp; see results</button>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="quiz-sidebar">
+      <div class="card">
+        <div class="section-label" style="margin-bottom:10px;">Questions</div>
+        <div class="dot-grid">
+          ${questions.map((_,i) =>
+            `<div class="dot-grid__item ${dotState(i,'')}" role="button" tabindex="0" aria-label="Question ${i+1}${dotLabel(i)}" onclick="goTo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goTo(${i});}">${i+1}</div>`
+          ).join('')}
+        </div>
+        <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+          <div class="text-sm text-muted">${tallyHTML()}</div>
+        </div>
+        <button class="btn btn--outline btn--sm btn--full" style="margin-top:12px;" onclick="showResults()">
+          End &amp; see results
+        </button>
+      </div>
+    </aside>
+  </div>`;
+
+  if (TIMED) updateTimerDisplay();
+  renderMath(document.getElementById('app'));
+
+  document.querySelectorAll('.q-choice:not([disabled])').forEach(btn => {
+    btn.addEventListener('click', () => answerQuestion(parseInt(btn.dataset.idx), btn.dataset.key));
+  });
+  setTimeout(() => document.getElementById('spr-input')?.focus(), 50);
+}
+
+function commitAnswer(record) {
+  const q = questions[current];
+  answers[current] = record;
+  if (!DEFER) {
+    recordResponse(q.id, q.domain, q.skill, record.correct, MODE);
+    renderQuiz();
+  } else if (current < questions.length - 1) {
+    goNext();
+  } else {
+    renderQuiz();
+  }
+}
+
+function answerQuestion(idx, key) {
+  commitAnswer({ chosen: key, chosenIdx: idx, correct: checkAnswer(questions[current], key) });
+}
+
+function submitGridIn() {
+  const val = document.getElementById('spr-input')?.value.trim() || '';
+  if (!val) { toast('Enter an answer first.', 'error'); return; }
+  commitAnswer({ chosen: val, spr_value: val, correct: checkAnswer(questions[current], val) });
+}
+
+function skipQuestion() {
+  answers[current] = 'skip';
+  goNext();
+}
+
+function goNext() {
+  if (current < questions.length - 1) { current++; renderQuiz(); }
+  else showResults();
+}
+
+function goTo(i) {
+  if (i < 0 || i >= questions.length) return;
+  current = i; renderQuiz();
+}
+
+document.addEventListener('keydown', (e) => {
+  const tag = e.target?.tagName || document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  const key = e.key.toUpperCase();
+  if (['A', 'B', 'C', 'D'].includes(key)) {
+    const btn = document.querySelector(`.q-choice[data-key="${key}"]:not([disabled])`);
+    if (btn) { e.preventDefault(); btn.click(); }
+    return;
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    if (current > 0) goTo(current - 1);
+    return;
+  }
+  if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    if (answers[current] !== undefined) goNext();
+    else if (current < questions.length - 1) goTo(current + 1);
+    return;
+  }
+  if (e.key === 'Enter') {
+    if (answers[current] !== undefined) { e.preventDefault(); goNext(); }
+  }
+});
+
+function formatDuration(ms) {
+  const total = Math.round(ms / 1000);
+  const m = Math.floor(total / 60), s = total % 60;
+  return m ? `${m}m ${s}s` : `${s}s`;
+}
+
+function setReviewFilter(f) { reviewFilter = f; renderReview(); }
+
+function renderReview() {
+  const rows = questions.map((q, i) => ({ q, i, a: answers[i] }));
+  const shown = rows.filter(({ a }) =>
+    reviewFilter === 'all'     ? true
+  : reviewFilter === 'wrong'   ? (a !== undefined && a !== 'skip' && !a.correct)
+  :                (a === undefined || a === 'skip'));
+
+  const FILTERS = [
+    ['all', `All (${rows.length})`],
+    ['wrong', `Wrong (${rows.filter(r => r.a !== undefined && r.a !== 'skip' && !r.a.correct).length})`],
+    ['skipped', `Skipped (${rows.filter(r => r.a === undefined || r.a === 'skip').length})`],
+  ];
+
+  document.getElementById('app').innerHTML = `
+  <div class="review-wrap">
+    <div style="margin-bottom:8px;">
+      <button class="btn btn--ghost btn--sm" style="padding-left:0;" onclick="showResults()">
+        <i class="ti ti-arrow-left"></i> Results
+      </button>
+    </div>
+    <h1 style="font-size:24px;">Review</h1>
+
+    <div class="review-filter-row">
+      ${FILTERS.map(([key, label]) =>
+        `<button class="review-filter-pill ${reviewFilter === key ? 'active' : ''}" onclick="setReviewFilter('${key}')">${label}</button>`
+      ).join('')}
+    </div>
+
+    ${shown.length ? shown.map(({ q, i, a }) => {
+      const skipped = a === undefined || a === 'skip';
+      const mark = skipped ? '–' : a.correct ? '✓' : '✗';
+      const cls  = skipped ? 'skipped' : a.correct ? 'correct' : 'wrong';
+      const yours = skipped ? 'Not answered' : (a.spr_value ?? a.chosen);
+      return `
+      <div class="review-item">
+        <div class="review-item__head">
+          <span class="review-item__mark review-item__mark--${cls}">${mark}</span>
+          <span class="review-item__num">Question ${i + 1}</span>
+        </div>
+        ${questionCardHTML(i, { reveal: true, interactive: false, gridAnswer: false })}
+        <p class="text-xs text-muted" style="margin-top:10px;">
+          Your answer: ${yours} · Correct answer: ${correctAnswerText(q) || '—'}
+        </p>
+      </div>`;
+    }).join('') : `<p class="text-muted" style="padding:40px 0;">Nothing here — no ${reviewFilter} questions in this attempt.</p>`}
+  </div>`;
+
+  renderMath(document.getElementById('app'));
+  window.scrollTo(0, 0);
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  if (startedAt && !elapsedMs) elapsedMs = Date.now() - startedAt;
+
+  if (DEFER && !recorded) {
+    recorded = true;
+    questions.forEach((q, i) => {
+      const a = answers[i];
+      if (a === undefined || a === 'skip') return;
+      recordResponse(q.id, q.domain, q.skill, a.correct, MODE);
+    });
+  }
+
+  const total = questions.length;
+  const correct = Object.values(answers).filter(a => a !== 'skip' && a?.correct === true).length;
+  const wrong   = Object.values(answers).filter(a => a !== 'skip' && a?.correct === false).length;
+  const unanswered = total - correct - wrong;
+  const pct = Math.round((correct / total) * 100);
+
+  const byDomain = {};
+  questions.forEach((q,i) => {
+    if (!byDomain[q.domain]) byDomain[q.domain] = { total:0, correct:0 };
+    byDomain[q.domain].total++;
+    if (answers[i]?.correct) byDomain[q.domain].correct++;
+  });
+
+  const DLABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'Geometry', psda:'Data Analysis' };
+
+  document.getElementById('app').innerHTML = `
+  <div class="results-wrap">
+    <p class="text-muted" style="margin-bottom:8px;">${MODE_LABELS[MODE] || MODE} complete</p>
+    <div class="results-score">${correct}/${total}</div>
+    <p style="font-size:15px;color:var(--ink-2);margin-top:4px;">
+      ${pct}% correct${wrong ? ` · ${wrong} wrong` : ''}${unanswered ? ` · ${unanswered} unanswered` : ''}
+    </p>
+    ${elapsedMs ? `<p class="text-xs text-muted" style="margin-top:4px;">Time taken ${formatDuration(elapsedMs)}</p>` : ''}
+
+    ${Object.keys(byDomain).length > 1 ? `
+    <div class="results-breakdown">
+      ${Object.entries(byDomain).map(([d, v]) => `
+        <div class="results-domain">
+          <div class="results-domain__score">${Math.round((v.correct/v.total)*100)}%</div>
+          <div class="results-domain__label">${DLABELS[d] || d}<br><span style="font-size:10px;">${v.correct}/${v.total}</span></div>
+          <div class="progress-bar" style="margin-top:8px;">
+            <div class="progress-bar__fill ${v.correct/v.total >= .7 ? 'progress-bar__fill--good' : v.correct/v.total >= .55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak'}"
+              style="width:${Math.round((v.correct/v.total)*100)}%"></div>
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+      <button onclick="renderReview()" class="btn btn--primary">Review answers</button>
+      <button onclick="location.reload()" class="btn btn--outline">Retry</button>
+      <a href="practice.html" class="btn btn--outline">Back to practice</a>
+      ${Auth.isStudent() ? `<a href="dashboard.html" class="btn btn--outline">Dashboard</a>` : ''}
+    </div>
+
+    ${!Auth.get() ? `
+    <div class="signin-nudge" style="margin-top:32px;">
+      <div>
+        <div style="font-size:13px;font-weight:500;">Results not saved</div>
+        <div style="font-size:12px;color:var(--ink-3);">Sign in to track your progress over time.</div>
+      </div>
+      <a href="login.html" class="btn btn--primary btn--sm">Sign in</a>
+    </div>` : ''}
+  </div>`;
+}
+
+init();
+</script>
+</body>
+</html>

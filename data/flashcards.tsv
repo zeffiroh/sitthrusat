@@ -1,0 +1,81 @@
+id	domain	front	back
+FC001	algebra	Slope formula	\( m = \dfrac{y_2 - y_1}{x_2 - x_1} \)
+FC002	algebra	Slope-intercept form	\( y = mx + b \) — \(m\) is slope, \(b\) is the y-intercept
+FC003	algebra	Point-slope form	\( y - y_1 = m(x - x_1) \)
+FC004	algebra	Standard form of a line	\( Ax + By = C \)
+FC005	algebra	Parallel lines	Same slope, different y-intercept
+FC006	algebra	Perpendicular lines	Slopes are negative reciprocals: \( m_1 \cdot m_2 = -1 \)
+FC007	algebra	Solving systems by substitution	Solve one equation for a variable, substitute into the other
+FC008	algebra	Solving systems by elimination	Add or subtract equations (after scaling) to cancel a variable
+FC009	algebra	Absolute value equation	\( |x| = a \) means \( x = a \) or \( x = -a \) (for \(a \geq 0\))
+FC010	algebra	Compound inequality	Two inequalities joined by "and" (overlap) or "or" (either)
+FC011	algebra	Quadratic formula	\( x = \dfrac{-b \pm \sqrt{b^2 - 4ac}}{2a} \)
+FC012	algebra	Discriminant	\( b^2 - 4ac \): positive → 2 real roots, zero → 1 real root, negative → no real roots
+FC013	advanced_math	Vertex form of a parabola	\( y = a(x-h)^2 + k \), vertex at \( (h, k) \)
+FC014	advanced_math	Completing the square	Turn \( x^2 + bx \) into \( (x + b/2)^2 - (b/2)^2 \)
+FC015	advanced_math	Difference of squares	\( a^2 - b^2 = (a+b)(a-b) \)
+FC016	advanced_math	Exponent rule — multiplying	\( a^m \cdot a^n = a^{m+n} \)
+FC017	advanced_math	Exponent rule — power of a power	\( (a^m)^n = a^{mn} \)
+FC018	advanced_math	Rational exponents	\( a^{1/n} = \sqrt[n]{a} \)
+FC019	advanced_math	Function notation	\( f(x) \) means "plug \(x\) into the function \(f\)"
+FC020	advanced_math	Vertical shift	\( f(x) + k \) shifts the graph up \(k\) units (down if \(k<0\))
+FC021	advanced_math	Imaginary unit	\( i^2 = -1 \)
+FC022	advanced_math	Factor theorem	If \( f(a) = 0 \), then \( (x - a) \) is a factor of \( f(x) \)
+FC023	advanced_math	Exponential growth	\( y = a(1+r)^t \) — \(a\) is starting value, \(r\) is growth rate
+FC024	advanced_math	Exponential decay	\( y = a(1-r)^t \) — \(a\) is starting value, \(r\) is decay rate
+FC025	geometry	Area of a circle	\( A = \pi r^2 \)
+FC026	geometry	Circumference of a circle	\( C = 2\pi r \)
+FC027	geometry	Equation of a circle	\( (x-h)^2 + (y-k)^2 = r^2 \), center \((h,k)\), radius \(r\)
+FC028	geometry	Pythagorean theorem	\( a^2 + b^2 = c^2 \) (\(c\) is the hypotenuse)
+FC029	geometry	45-45-90 triangle	Legs \(x, x\), hypotenuse \( x\sqrt{2} \)
+FC030	geometry	30-60-90 triangle	Sides \( x, x\sqrt{3}, 2x \) opposite the 30°, 60°, 90° angles
+FC031	geometry	SOH-CAH-TOA	\( \sin = \frac{opp}{hyp} \), \( \cos = \frac{adj}{hyp} \), \( \tan = \frac{opp}{adj} \)
+FC032	geometry	Triangle angle sum	The three interior angles of a triangle always add to 180°
+FC033	geometry	Area of a triangle	\( A = \frac{1}{2} b h \)
+FC034	geometry	Volume of a cylinder	\( V = \pi r^2 h \)
+FC035	geometry	Volume of a sphere	\( V = \frac{4}{3} \pi r^3 \)
+FC036	geometry	Similar triangles	Corresponding angles are equal and corresponding sides are proportional
+FC037	psda	Mean	Sum of all values divided by the count of values
+FC038	psda	Median	The middle value when data is sorted (average of the two middle values if even count)
+FC039	psda	Range	Maximum value minus minimum value
+FC040	psda	Percent change	\( \dfrac{\text{new} - \text{old}}{\text{old}} \times 100\% \)
+FC041	psda	Probability	\( \dfrac{\text{favorable outcomes}}{\text{total outcomes}} \)
+FC042	psda	Weighted average	Multiply each value by its weight, sum, then divide by the total weight
+FC043	psda	Standard deviation	A measure of how spread out data is around the mean — bigger spread, bigger standard deviation
+FC044	psda	Two-way table	Rows and columns show joint frequencies; row/column totals are marginal frequencies
+FC045	psda	Line of best fit	The line on a scatterplot that best approximates the trend in the data
+FC046	psda	Ratio vs. rate	A ratio compares two like quantities; a rate compares two different quantities (e.g. miles per hour)
+FC047	psda	Margin of error	A larger sample size generally produces a smaller margin of error
+FC048	psda	Correlation	Describes the direction and strength of a linear relationship — does not imply causation
+FC049	algebra	Linear equation, one variable	Isolate the variable using inverse operations on both sides
+FC050	algebra	Slope of a horizontal line	\( m = 0 \) (no rise, flat line)
+FC051	algebra	Slope of a vertical line	Undefined (no run — division by zero)
+FC052	algebra	Number of solutions — linear systems	Same slope + different intercept → no solution; same line → infinite solutions; different slopes → exactly one solution
+FC053	algebra	Distributive property	\( a(b + c) = ab + ac \)
+FC054	algebra	Interpreting slope in context	Slope is the rate of change — units are "y-units per x-unit"
+FC055	algebra	Interpreting y-intercept in context	The y-intercept is the starting value, when \(x = 0\)
+FC056	algebra	Solving inequalities	Flip the inequality sign when multiplying or dividing both sides by a negative number
+FC057	advanced_math	Zero product property	If \( ab = 0 \), then \( a = 0 \) or \( b = 0 \) — used to solve factored equations
+FC058	advanced_math	Sum and product of roots (Vieta's)	For \( ax^2+bx+c=0 \): sum of roots \( = -b/a \), product of roots \( = c/a \)
+FC059	advanced_math	Negative exponent rule	\( a^{-n} = \dfrac{1}{a^n} \)
+FC060	advanced_math	Exponent rule — dividing	\( \dfrac{a^m}{a^n} = a^{m-n} \)
+FC061	advanced_math	Horizontal shift	\( f(x-h) \) shifts the graph right \(h\) units (left if \(h<0\))
+FC062	advanced_math	Reflection over the x-axis	\( -f(x) \) flips the graph vertically
+FC063	advanced_math	End behavior of even-degree polynomials	Both ends point the same direction (up if leading coefficient positive, down if negative)
+FC064	advanced_math	End behavior of odd-degree polynomials	Ends point in opposite directions
+FC065	geometry	Sum of interior angles of a polygon	\( (n-2) \times 180° \), where \(n\) is the number of sides
+FC066	geometry	Central angle vs. inscribed angle	An inscribed angle is half the central angle that subtends the same arc
+FC067	geometry	Arc length	\( \text{arc length} = \dfrac{\theta}{360°} \times 2\pi r \)
+FC068	geometry	Sector area	\( \text{sector area} = \dfrac{\theta}{360°} \times \pi r^2 \)
+FC069	geometry	Volume of a rectangular prism	\( V = l \times w \times h \)
+FC070	geometry	Volume of a cone	\( V = \dfrac{1}{3} \pi r^2 h \)
+FC071	geometry	Complementary vs. supplementary angles	Complementary angles sum to 90°; supplementary angles sum to 180°
+FC072	geometry	Vertical angles	Angles opposite each other at an intersection are always equal
+FC073	psda	Interquartile range (IQR)	\( Q_3 - Q_1 \) — the range of the middle 50% of the data
+FC074	psda	Effect of an outlier on the mean vs. median	The mean shifts toward the outlier; the median barely changes
+FC075	psda	Conditional probability	\( P(A \mid B) = \dfrac{P(A \text{ and } B)}{P(B)} \) — probability of A given B already happened
+FC076	psda	Sampling and generalization	A conclusion can only be generalized to the population the sample was randomly drawn from
+FC077	psda	Causation vs. correlation in studies	Only a well-designed randomized experiment can support a causal claim, not an observational study
+FC078	psda	Percent of a percent	Apply percent changes sequentially, not by adding the percentages together
+FC079	psda	Unit conversion	Multiply by conversion factors so unwanted units cancel, leaving the desired unit
+FC080	psda	Population vs. sample	A population is the entire group of interest; a sample is a subset used to estimate it

@@ -1,0 +1,26 @@
+# Local secrets — tutor key, tutor password, Razorpay live secret.
+# Never commit these: the repo is the one place they must not exist.
+.secret
+.secret.*
+*.secret
+
+# Python bytecode, if any tooling is run from inside the repo
+__pycache__/
+*.pyc
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
+.wrangler/
+.dev.vars
+_site/
+
+# local backup copies
+sitthrusat-backup-*/
+__pycache__/
+
+# Private setup notes live outside the repo
+SETUP.md
+docs/

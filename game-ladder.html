@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Climb the difficulty ladder with adaptive SAT Math questions.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Ladder — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .game-layout { max-width: 680px; margin: 0 auto; padding: calc(var(--nav-h) + var(--s7)) var(--s6) var(--s8); }
+    .game-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .ladder-rungs { display: flex; gap: 6px; margin-bottom: 20px; }
+    .ladder-rung {
+      flex: 1; height: 8px; border-radius: var(--r-full); background: var(--border);
+    }
+    .ladder-rung.lit--easy   { background: var(--green); }
+    .ladder-rung.lit--medium { background: var(--amber); }
+    .ladder-rung.lit--hard   { background: var(--red); }
+    .diff-badge {
+      display: inline-flex; align-items: center; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .04em; border-radius: var(--r-full); padding: 3px 10px; margin-bottom: 12px;
+    }
+    .diff-badge--easy   { background: var(--green-bg); color: var(--green); }
+    .diff-badge--medium { background: var(--amber-bg); color: var(--amber); }
+    .diff-badge--hard   { background: var(--red-bg);   color: var(--red); }
+    .start-screen { text-align: center; padding: 40px 20px; }
+    .start-screen h1 { margin-bottom: 8px; }
+    .domain-picker { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+    .results-wrap { max-width: 480px; margin: 60px auto; text-align: center; }
+    .results-score { font-size: 56px; font-weight: 500; letter-spacing: -.04em; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+<div id="app" class="game-layout">
+  <div style="text-align:center;padding:60px 20px;"><p class="text-muted">Loading…</p></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('games.html');
+
+const TOTAL_QUESTIONS = 15;
+const RUNGS = ['easy', 'medium', 'hard'];
+const DOMAIN_LABELS = { '': 'All domains', algebra: 'Algebra', advanced_math: 'Advanced math', geometry: 'Geometry', psda: 'Data analysis' };
+
+let domain = '';
+let rung = 0;
+let highestRung = 0;
+let qIndex = 0;
+let correctCount = 0;
+let usedIds = new Set();
+let current = null;
+let answered = false;
+
+async function init() {
+  if (!Auth.isStudent()) {
+    document.getElementById('app').innerHTML = `
+      <div class="start-screen">
+        <h1>Sign in to play</h1>
+        <p class="text-muted">Skill Ladder is free once you have an account.</p>
+        <a href="login.html" class="btn btn--primary" style="margin-top:16px;">Sign in</a>
+      </div>`;
+    return;
+  }
+  await loadQbankTSVs();
+  renderStart();
+}
+
+function renderStart() {
+  document.getElementById('app').innerHTML = `
+    <div class="start-screen">
+      <div style="font-size:36px;margin-bottom:12px;">🪜</div>
+      <h1>Skill Ladder</h1>
+      <p class="text-muted">${TOTAL_QUESTIONS} questions. Start easy — every correct answer climbs a rung, every wrong answer drops one.<br>How high can you get?</p>
+      <div class="domain-picker">
+        ${Object.entries(DOMAIN_LABELS).map(([key, label]) =>
+          `<button class="btn btn--outline btn--sm" data-domain="${key}" onclick="startGame('${key}')">${label}</button>`
+        ).join('')}
+      </div>
+    </div>`;
+}
+
+async function startGame(chosenDomain) {
+  domain = chosenDomain;
+  if (domain) await loadQbankTSVs({ domain });
+  rung = 0; highestRung = 0; qIndex = 0; correctCount = 0; usedIds = new Set();
+  nextQuestion();
+}
+
+function nextQuestion() {
+  const opts = { difficulty: RUNGS[rung], type: 'mcq', count: 1, exclude_ids: [...usedIds], seed: Math.floor(Math.random() * 1e9) };
+  if (domain) opts.domain = domain;
+  let picked = selectQuestions(opts);
+  if (!picked.length) {
+    picked = selectQuestions({ ...opts, exclude_ids: [] });
+  }
+  if (!picked.length) { endGame(); return; }
+  current = picked[0];
+  usedIds.add(current.id);
+  answered = false;
+  render();
+}
+
+function render() {
+  const choices = parseChoices(current);
+  document.getElementById('app').innerHTML = `
+    <div class="game-header">
+      <div>
+        <div style="font-size:13px;color:var(--ink-3);">Question ${qIndex + 1} of ${TOTAL_QUESTIONS}</div>
+        <div style="font-size:13px;color:var(--ink-3);">${correctCount} correct</div>
+      </div>
+      <div style="font-size:12px;color:var(--ink-3);">${DOMAIN_LABELS[domain]}</div>
+    </div>
+
+    <div class="ladder-rungs">
+      ${RUNGS.map((r,i) => `<div class="ladder-rung ${i <= rung ? 'lit--' + RUNGS[rung] : ''}"></div>`).join('')}
+    </div>
+    <div class="diff-badge diff-badge--${RUNGS[rung]}">${RUNGS[rung]}</div>
+
+    <div class="card">
+      ${stimulusHTML(current)}
+      <p class="q-stem">${current.question}</p>
+      <div class="q-choices" id="choices">
+        ${choices.map((c,i) => `<button class="q-choice" data-idx="${i}" data-key="${c.key}">
+            <span class="q-choice__key">${c.key}</span>
+            <span>${c.text}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  renderMath(document.getElementById('app'));
+  document.querySelectorAll('.q-choice').forEach(btn => {
+    btn.addEventListener('click', () => answerQuestion(btn.dataset.key, btn));
+  });
+}
+
+function answerQuestion(key, btn) {
+  if (answered) return;
+  answered = true;
+  const correct = checkAnswer(current, key);
+  document.querySelectorAll('.q-choice').forEach(b => b.disabled = true);
+
+  const correctBtn = [...document.querySelectorAll('.q-choice')].find(b => b.dataset.key === current.answer);
+  if (correctBtn) correctBtn.classList.add('q-choice--reveal');
+  if (!correct) btn.classList.add('q-choice--wrong');
+  else btn.classList.add('q-choice--correct');
+
+  recordResponse(current.id, current.domain, current.skill, correct, 'game_ladder');
+
+  if (correct) {
+    correctCount++;
+    rung = Math.min(rung + 1, RUNGS.length - 1);
+    highestRung = Math.max(highestRung, rung);
+  } else {
+    rung = Math.max(rung - 1, 0);
+  }
+
+  qIndex++;
+  setTimeout(() => {
+    if (qIndex >= TOTAL_QUESTIONS) endGame();
+    else nextQuestion();
+  }, 700);
+}
+
+function endGame() {
+  document.getElementById('app').innerHTML = `
+    <div class="results-wrap">
+      <p class="text-muted" style="margin-bottom:8px;">Ladder complete</p>
+      <div class="results-score">${correctCount}/${TOTAL_QUESTIONS}</div>
+      <p style="font-size:15px;color:var(--ink-2);margin-top:4px;">Highest rung reached: <strong style="text-transform:capitalize;">${RUNGS[highestRung]}</strong></p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+        <a href="games.html" class="btn btn--outline">Back to games</a>
+        <button onclick="renderStart()" class="btn btn--primary">Play again</button>
+      </div>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>

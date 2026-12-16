@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Head-to-head SAT Math duel against another student.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Head-to-head — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .game-layout { max-width: 680px; margin: 0 auto; padding: calc(var(--nav-h) + var(--s7)) var(--s6) var(--s8); }
+    .start-screen { text-align: center; padding: 40px 20px; }
+    .start-screen h1 { margin-bottom: 8px; }
+    .choice-row { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+    .duel-code {
+      font-family: var(--font-mono); font-size: 32px; font-weight: 600; letter-spacing: .1em;
+      padding: 16px 24px; border: 1px dashed var(--border); border-radius: var(--r-lg); margin: 20px 0; display: inline-block;
+    }
+    .join-input {
+      font-family: var(--font-mono); font-size: 22px; letter-spacing: .1em; text-align: center;
+      text-transform: uppercase; max-width: 220px; margin: 0 auto;
+    }
+    .game-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .vs-row { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 24px 0; }
+    .vs-card { text-align: center; min-width: 120px; }
+    .vs-card__name { font-size: 13px; color: var(--ink-3); }
+    .vs-card__score { font-size: 36px; font-weight: 500; margin-top: 4px; }
+    .vs-vs { font-size: 13px; color: var(--ink-3); }
+    .results-wrap { max-width: 520px; margin: 40px auto; text-align: center; }
+    .spinner-dots { font-size: 13px; color: var(--ink-3); margin-top: 16px; }
+
+    @keyframes duelPopIn { from { opacity:0; transform: scale(.85) translateY(10px); } to { opacity:1; transform: scale(1) translateY(0); } }
+    .duel-outcome { opacity:0; animation: duelPopIn .5s ease forwards; }
+    .vs-card { opacity:0; animation: duelPopIn .45s ease forwards; }
+    .vs-card--me  { animation-delay: .15s; }
+    .vs-card--opp { animation-delay: .3s; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+<div id="app" class="game-layout">
+  <div style="text-align:center;padding:60px 20px;"><p class="text-muted">Loading…</p></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('games.html');
+
+const DUEL_COUNT = 10;
+const DUEL_API_BASE = window.STS_API_BASE || 'http://localhost:3001/api';
+const DUEL_SHEETS_URL = window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url') || '';
+
+let me = null;
+let role = null;
+let duelCode = null;
+let questions = [];
+let qIndex = 0;
+let score = 0;
+let startedAt = 0;
+let pollInterval = null;
+
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = ''; for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+function localDuels() { try { return JSON.parse(localStorage.getItem('sts_duels_local')) || []; } catch { return []; } }
+function saveLocalDuels(arr) { localStorage.setItem('sts_duels_local', JSON.stringify(arr)); }
+
+async function backendFetch(path, opts) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 1200);
+  try {
+    const r = await fetch(`${DUEL_API_BASE}${path}`, { ...opts, signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!r.ok) return null;
+    return r.json();
+  } catch { clearTimeout(timer); return null; }
+}
+
+async function duelCreate(question_ids) {
+  const data = { creator_code: me.code, creator_name: me.name, question_ids: question_ids.join(',') };
+
+  const viaBackend = await backendFetch('/duels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (viaBackend?.ok) return viaBackend.duel;
+
+  if (DUEL_SHEETS_URL) {
+    try {
+      const r = await sheetsPost('insert', 'duels', {
+        id: 'DUEL' + Date.now(), code: genCode(), ...data,
+        opponent_code: '', opponent_name: '', status: 'waiting',
+        creator_score: '', creator_time_sec: '', opponent_score: '', opponent_time_sec: '',
+        created_at: new Date().toISOString(),
+      });
+      if (r?.row) return r.row;
+    } catch {}
+  }
+
+  const rec = { id: 'DUELL' + Date.now(), code: genCode(), ...data, opponent_code: '', opponent_name: '', status: 'waiting', creator_score: '', creator_time_sec: '', opponent_score: '', opponent_time_sec: '', created_at: new Date().toISOString() };
+  const arr = localDuels(); arr.push(rec); saveLocalDuels(arr);
+  return rec;
+}
+
+async function duelLookup(code) {
+  const viaBackend = await backendFetch(`/duels/${code}`);
+  if (viaBackend?.ok) return viaBackend.duel;
+
+  if (DUEL_SHEETS_URL) {
+    try {
+      const r = await fetch(`${DUEL_SHEETS_URL}?sheet=duels&code=${code}`);
+      const json = await r.json();
+      if (json.ok && json.rows?.length) return json.rows[0];
+    } catch {}
+  }
+
+  return localDuels().find(d => d.code === code) || null;
+}
+
+async function duelJoin(code, opponent) {
+  const viaBackend = await backendFetch(`/duels/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opponent) });
+  if (viaBackend?.ok) return viaBackend.duel;
+
+  if (DUEL_SHEETS_URL) {
+    try {
+      const r = await sheetsPost('update', 'duels', { ...opponent, status: 'active' }, { id_field: 'code', id_value: code });
+      if (r?.updated) return r.updated;
+    } catch {}
+  }
+
+  const arr = localDuels();
+  const idx = arr.findIndex(d => d.code === code);
+  if (idx === -1) return null;
+  arr[idx] = { ...arr[idx], ...opponent, status: 'active' };
+  saveLocalDuels(arr);
+  return arr[idx];
+}
+
+async function duelSubmit(code, who, submittedScore, timeSec) {
+  const patch = who === 'creator' ? { creator_score: submittedScore, creator_time_sec: timeSec } : { opponent_score: submittedScore, opponent_time_sec: timeSec };
+
+  const viaBackend = await backendFetch(`/duels/${code}/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who, score: submittedScore, time_sec: timeSec }) });
+  if (viaBackend?.ok) return viaBackend.duel;
+
+  if (DUEL_SHEETS_URL) {
+    try {
+      const existing = await duelLookup(code);
+      const bothDone = who === 'creator' ? existing?.opponent_score !== '' : existing?.creator_score !== '';
+      const r = await sheetsPost('update', 'duels', { ...patch, ...(bothDone ? { status: 'done' } : {}) }, { id_field: 'code', id_value: code });
+      if (r?.updated) return r.updated;
+    } catch {}
+  }
+
+  const arr = localDuels();
+  const idx = arr.findIndex(d => d.code === code);
+  if (idx === -1) return null;
+  const merged = { ...arr[idx], ...patch };
+  if (merged.creator_score !== '' && merged.opponent_score !== '') merged.status = 'done';
+  arr[idx] = merged; saveLocalDuels(arr);
+  return merged;
+}
+
+async function init() {
+  if (!Auth.isStudent()) {
+    document.getElementById('app').innerHTML = `
+      <div class="start-screen">
+        <h1>Sign in to play</h1>
+        <p class="text-muted">Head-to-head is free once you have an account.</p>
+        <a href="login.html" class="btn btn--primary" style="margin-top:16px;">Sign in</a>
+      </div>`;
+    return;
+  }
+  me = Auth.get();
+  await loadQbankTSVs();
+
+  const p = new URLSearchParams(location.search);
+  const joinCode = p.get('code');
+  if (joinCode) renderJoin(joinCode.toUpperCase());
+  else renderStart();
+}
+
+function renderStart() {
+  document.getElementById('app').innerHTML = `
+    <div class="start-screen">
+      <div style="font-size:36px;margin-bottom:12px;">⚔️</div>
+      <h1>Head-to-head</h1>
+      <p class="text-muted">${DUEL_COUNT} questions, same set, whoever scores higher wins. Ties go to whoever finished faster.</p>
+      <div class="choice-row">
+        <button class="btn btn--primary" onclick="renderCreate()">Create a duel</button>
+        <button class="btn btn--outline" onclick="renderJoin()">Join a duel</button>
+      </div>
+    </div>`;
+}
+
+async function renderCreate() {
+  document.getElementById('app').innerHTML = `<div class="start-screen"><p class="text-muted">Setting up your duel…</p></div>`;
+  const qs = selectQuestions({ count: DUEL_COUNT, type: 'mcq', seed: Math.floor(Math.random() * 1e9) });
+  const duel = await duelCreate(qs.map(q => q.id));
+  duelCode = duel.code;
+  role = 'creator';
+
+  document.getElementById('app').innerHTML = `
+    <div class="start-screen">
+      <h1>Waiting for an opponent…</h1>
+      <p class="text-muted">Share this code with a classmate.</p>
+      <div class="duel-code">${duel.code}</div>
+      <p class="text-muted" style="font-size:12px;">They go to Games → Head-to-head → Join a duel, and enter this code.</p>
+      <div class="spinner-dots">Checking for a challenger…</div>
+      <div class="choice-row"><a href="games.html" class="btn btn--outline btn--sm">Cancel</a></div>
+    </div>`;
+
+  pollInterval = setInterval(async () => {
+    const fresh = await duelLookup(duelCode);
+    if (fresh?.status === 'active' || fresh?.opponent_code) {
+      clearInterval(pollInterval);
+      questions = fresh.question_ids.split(',').map(id => window.QUESTION_REGISTRY[id]).filter(Boolean);
+      startQuiz();
+    }
+  }, 2000);
+}
+
+function renderJoin(prefillCode) {
+  document.getElementById('app').innerHTML = `
+    <div class="start-screen">
+      <h1>Join a duel</h1>
+      <p class="text-muted">Enter the 6-character code your classmate shared.</p>
+      <input id="join-code" aria-label="Duel code" class="input join-input" maxlength="6" placeholder="ABC123" value="${prefillCode || ''}" style="margin-top:16px;">
+      <div class="choice-row">
+        <button class="btn btn--primary" onclick="doJoin()">Join</button>
+      </div>
+      <p id="join-error" class="text-muted" style="color:var(--red);margin-top:12px;"></p>
+    </div>`;
+  if (prefillCode) doJoin();
+}
+
+async function doJoin() {
+  const code = (document.getElementById('join-code')?.value || duelCode || '').trim().toUpperCase();
+  if (code.length !== 6) { document.getElementById('join-error').textContent = 'Enter the 6-character code.'; return; }
+
+  const existing = await duelLookup(code);
+  if (!existing) { document.getElementById('join-error').textContent = 'No duel found with that code.'; return; }
+  if (existing.opponent_code && existing.opponent_code !== me.code) { document.getElementById('join-error').textContent = 'This duel already has two players.'; return; }
+
+  duelCode = code;
+  role = 'opponent';
+  const duel = await duelJoin(code, { opponent_code: me.code, opponent_name: me.name });
+  questions = (duel.question_ids || existing.question_ids).split(',').map(id => window.QUESTION_REGISTRY[id]).filter(Boolean);
+  startQuiz();
+}
+
+function startQuiz() {
+  qIndex = 0; score = 0; startedAt = Date.now();
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[qIndex];
+  if (!q) { finishQuiz(); return; }
+  const choices = parseChoices(q);
+
+  document.getElementById('app').innerHTML = `
+    <div class="game-header">
+      <div style="font-size:13px;color:var(--ink-3);">Question ${qIndex + 1} of ${questions.length}</div>
+      <div style="font-size:13px;color:var(--ink-3);">${score} correct</div>
+    </div>
+    <div class="card">
+      ${stimulusHTML(q)}
+      <p class="q-stem">${q.question}</p>
+      <div class="q-choices" id="choices">
+        ${choices.map((c,i) => `<button class="q-choice" data-idx="${i}" data-key="${c.key}">
+            <span class="q-choice__key">${c.key}</span>
+            <span>${c.text}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  renderMath(document.getElementById('app'));
+  document.querySelectorAll('.q-choice').forEach(btn => {
+    btn.addEventListener('click', () => answer(btn.dataset.key, btn, q));
+  });
+}
+
+function answer(key, btn, q) {
+  document.querySelectorAll('.q-choice').forEach(b => b.disabled = true);
+  const correct = checkAnswer(q, key);
+  const correctBtn = [...document.querySelectorAll('.q-choice')].find(b => b.dataset.key === q.answer);
+  if (correctBtn) correctBtn.classList.add('q-choice--reveal');
+  if (!correct) btn.classList.add('q-choice--wrong'); else btn.classList.add('q-choice--correct');
+
+  recordResponse(q.id, q.domain, q.skill, correct, 'game_duel');
+  if (correct) score++;
+  qIndex++;
+  setTimeout(renderQuestion, 500);
+}
+
+async function finishQuiz() {
+  const timeSec = Math.round((Date.now() - startedAt) / 1000);
+  document.getElementById('app').innerHTML = `
+    <div class="results-wrap">
+      <p class="text-muted">You scored</p>
+      <div style="font-size:48px;font-weight:500;">${score}/${questions.length}</div>
+      <p class="spinner-dots">Waiting for your opponent to finish…</p>
+    </div>`;
+
+  await duelSubmit(duelCode, role, score, timeSec);
+
+  pollInterval = setInterval(async () => {
+    const fresh = await duelLookup(duelCode);
+    if (fresh?.status === 'done') { clearInterval(pollInterval); showFinalResults(fresh); }
+  }, 2000);
+}
+
+function showFinalResults(duel) {
+  const cScore = Number(duel.creator_score), oScore = Number(duel.opponent_score);
+  const cTime = Number(duel.creator_time_sec), oTime = Number(duel.opponent_time_sec);
+  const meIsCreator = role === 'creator';
+  const myScore = meIsCreator ? cScore : oScore, oppScore = meIsCreator ? oScore : cScore;
+  const myTime = meIsCreator ? cTime : oTime, oppTime = meIsCreator ? oTime : cTime;
+  const myName  = (meIsCreator ? duel.creator_name : duel.opponent_name) || 'You';
+  const oppName = (meIsCreator ? duel.opponent_name : duel.creator_name) || 'Opponent';
+
+  let result, outcome;
+  if (myScore > oppScore) { result = 'win'; outcome = 'You won! 🎉'; }
+  else if (myScore < oppScore) { result = 'loss'; outcome = 'Your opponent won this one.'; }
+  else if (myTime <= oppTime) { result = 'win'; outcome = 'You won on time! 🎉'; }
+  else { result = 'loss'; outcome = 'Tied on score — your opponent was faster.'; }
+
+  document.getElementById('app').innerHTML = `
+    <div class="results-wrap">
+      <p class="text-muted" style="margin-bottom:4px;">${questions.length}-question duel</p>
+      <h2 class="duel-outcome">${outcome}</h2>
+      <div class="vs-row">
+        <div class="vs-card vs-card--me">
+          <div class="vs-card__name">${myName}</div>
+          <div class="vs-card__score">${myScore}</div>
+          <div class="text-sm text-muted">${myTime}s</div>
+        </div>
+        <div class="vs-vs">vs</div>
+        <div class="vs-card vs-card--opp">
+          <div class="vs-card__name">${oppName}</div>
+          <div class="vs-card__score">${oppScore}</div>
+          <div class="text-sm text-muted">${oppTime}s</div>
+        </div>
+      </div>
+      <div class="choice-row">
+        <button class="btn btn--outline" id="download-card-btn"><i class="ti ti-download"></i> Download result card</button>
+      </div>
+      <div class="choice-row">
+        <a href="games.html" class="btn btn--outline">Back to games</a>
+        <a href="game-duel.html" class="btn btn--primary">New duel</a>
+      </div>
+    </div>`;
+
+  document.getElementById('download-card-btn').onclick = async () => {
+    const canvas = await renderDuelResultCard({
+      result, myName, oppName, myScore, oppScore, myTime, oppTime,
+      total: questions.length,
+      date: new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }),
+    });
+    const link = document.createElement('a');
+    link.download = `sitthrusat-duel-${myName.replace(/\s+/g,'')}-vs-${oppName.replace(/\s+/g,'')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+}
+
+async function renderDuelResultCard(o) {
+  await (document.fonts?.ready || Promise.resolve());
+  const styles = getComputedStyle(document.documentElement);
+  const ink   = (styles.getPropertyValue('--ink') || '#111111').trim();
+  const inkMuted = (styles.getPropertyValue('--ink-3') || '#888888').trim();
+  const green = (styles.getPropertyValue('--green') || '#16a34a').trim();
+  const red   = (styles.getPropertyValue('--red') || '#dc2626').trim();
+  const border = (styles.getPropertyValue('--border') || '#e5e5e5').trim();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000; canvas.height = 600;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = inkMuted;
+  ctx.font = '600 20px Inter, sans-serif';
+  ctx.fillText('SITTHRUSAT · HEAD-TO-HEAD DUEL', canvas.width / 2, 70);
+
+  const resultColor = o.result === 'win' ? green : red;
+  ctx.fillStyle = resultColor;
+  ctx.font = '700 64px Inter, sans-serif';
+  ctx.fillText(o.result === 'win' ? 'VICTORY' : 'DEFEAT', canvas.width / 2, 175);
+
+  const midX = canvas.width / 2, rowY = 340, leftX = midX - 230, rightX = midX + 230;
+
+  ctx.fillStyle = ink;
+  ctx.font = '500 24px Inter, sans-serif';
+  ctx.fillText(o.myName, leftX, rowY - 80);
+  ctx.fillStyle = o.result === 'win' ? green : ink;
+  ctx.font = '700 84px Inter, sans-serif';
+  ctx.fillText(String(o.myScore), leftX, rowY + 10);
+  ctx.fillStyle = inkMuted;
+  ctx.font = '400 18px Inter, sans-serif';
+  ctx.fillText(o.myTime + 's', leftX, rowY + 45);
+
+  ctx.fillStyle = border;
+  ctx.font = '500 22px Inter, sans-serif';
+  ctx.fillText('VS', midX, rowY - 25);
+
+  ctx.fillStyle = ink;
+  ctx.font = '500 24px Inter, sans-serif';
+  ctx.fillText(o.oppName, rightX, rowY - 80);
+  ctx.fillStyle = o.result === 'loss' ? green : ink;
+  ctx.font = '700 84px Inter, sans-serif';
+  ctx.fillText(String(o.oppScore), rightX, rowY + 10);
+  ctx.fillStyle = inkMuted;
+  ctx.font = '400 18px Inter, sans-serif';
+  ctx.fillText(o.oppTime + 's', rightX, rowY + 45);
+
+  ctx.fillStyle = inkMuted;
+  ctx.font = '400 15px Inter, sans-serif';
+  ctx.fillText(`${o.total}-question duel · ${o.date}`, midX, canvas.height - 45);
+
+  return canvas;
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Mark attendance for a scheduled SitThruSAT class.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .att-wrap { max-width: 680px; margin: 0 auto; }
+    .class-picker { display:flex; gap:8px; align-items:center; margin-bottom:28px; flex-wrap:wrap; }
+    .student-row {
+      display:flex; align-items:center; gap:14px; padding:14px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .student-row:last-child { border-bottom:none; }
+    .student-avatar {
+      width:36px; height:36px; border-radius:50%; background:var(--paper-3);
+      display:flex; align-items:center; justify-content:center;
+      font-size:13px; font-weight:600; color:var(--ink-3); flex-shrink:0;
+    }
+    .student-info { flex:1; }
+    .student-name { font-size:13px; font-weight:500; }
+    .student-sub  { font-size:11px; color:var(--ink-3); margin-top:2px; }
+    .att-buttons  { display:flex; gap:6px; }
+    .att-btn {
+      padding:6px 14px; border-radius:6px; font-size:12px; font-weight:500;
+      border:1px solid var(--border); background:var(--paper); color:var(--ink-2);
+      cursor:pointer; transition:all .1s;
+    }
+    .att-btn:hover { border-color:var(--border-mid); }
+    .att-btn.present.active { background:var(--green-bg); border-color:var(--green-bd); color:var(--green); }
+    .att-btn.late.active    { background:var(--amber-bg); border-color:var(--amber-bd); color:var(--amber); }
+    .att-btn.absent.active  { background:var(--red-bg);   border-color:var(--red-bd);   color:var(--red); }
+    .notes-input {
+      border:none; background:none; font-size:11px; color:var(--ink-3);
+      outline:none; width:120px; padding:4px 0;
+      border-bottom:1px dashed var(--border);
+    }
+    .notes-input:focus { border-bottom-color:var(--ink-3); }
+    .summary-bar {
+      display:flex; gap:16px; padding:12px 16px;
+      background:var(--paper-2); border-radius:var(--r-md);
+      border:1px solid var(--border); margin-bottom:20px;
+      font-size:12px; flex-wrap:wrap;
+    }
+    .summary-item { display:flex; align-items:center; gap:5px; }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+    <div class="att-wrap">
+
+      <div style="margin-bottom:24px;">
+        <a href="tutor.html" class="btn btn--ghost btn--sm" style="margin-bottom:14px;padding-left:0;">
+          <i class="ti ti-arrow-left"></i> Tutor dashboard
+        </a>
+        <h2>Mark attendance</h2>
+        <p>Select a class, then mark each student.</p>
+      </div>
+
+            <div class="class-picker">
+        <label class="label" style="white-space:nowrap;" for="class-select">Class:</label>
+        <select class="select" id="class-select" aria-label="Choose a class" style="flex:1;max-width:400px;">
+          <option value="">Loading classes…</option>
+        </select>
+        <button class="btn btn--outline btn--sm" onclick="loadAttendance()">Load</button>
+      </div>
+
+            <div class="summary-bar" id="summary-bar" style="display:none;">
+        <div class="summary-item"><span style="color:var(--green);font-weight:600;" id="cnt-present">0</span> present</div>
+        <div class="summary-item"><span style="color:var(--amber);font-weight:600;" id="cnt-late">0</span> late</div>
+        <div class="summary-item"><span style="color:var(--red);font-weight:600;"   id="cnt-absent">0</span> absent</div>
+        <div class="summary-item"><span style="color:var(--ink-4);font-weight:600;" id="cnt-unmarked">0</span> unmarked</div>
+      </div>
+
+            <div id="student-list"></div>
+
+            <div id="save-section" style="display:none;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button class="btn btn--primary" onclick="saveAll()">
+            <i class="ti ti-check"></i> Save all attendance
+          </button>
+          <button class="btn btn--outline btn--sm" onclick="markAll('present')">Mark all present</button>
+          <button class="btn btn--outline btn--sm" onclick="markAll('absent')">Mark all absent</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('tutor.html');
+if (!Auth.isTutor()) window.location.href = 'index.html';
+requireTutorKey('the roster');
+
+let currentClass = null;
+let marks = {};
+
+let STUDENTS = [];
+
+async function init() {
+  try {
+    const students = await loadTSV('data/students.tsv');
+    STUDENTS = students.filter(s => s.tier !== 'tutor').map(s => ({ code: s.code || s.student_code, name: s.name, tier: s.tier }));
+    const res = await API.get('/classes?status=scheduled').catch(() => ({}));
+    const all = await loadTSV('data/classes.tsv');
+    const cls = [...(res.classes||[]), ...all.filter(c => c.status !== 'done')];
+    const seen = new Set();
+    const uniq = cls.filter(c => { const k = c.id||c._id; if(seen.has(k)) return false; seen.add(k); return true; });
+    document.getElementById('class-select').innerHTML = uniq.length
+      ? uniq.map(c => `<option value="${c.id||c._id}">${c.title} — ${c.date} ${c.start_time}</option>`).join('')
+      : '<option value="">No classes</option>';
+
+    const cls_id = new URLSearchParams(location.search).get('class_id');
+    if (cls_id) { document.getElementById('class-select').value = cls_id; loadAttendance(); }
+  } catch { document.getElementById('class-select').innerHTML = '<option>Error loading classes</option>'; }
+}
+init();
+
+async function loadAttendance() {
+  const id = document.getElementById('class-select').value;
+  if (!id) return;
+
+  const allClasses = await loadTSV('data/classes.tsv');
+  currentClass = allClasses.find(c => c.id === id) || { id, student_codes: STUDENTS.map(s=>s.code).join(',') };
+
+  marks = {};
+  try {
+    const res = await API.get(`/attendance/${id}`);
+    (res.attendance||[]).forEach(a => { marks[a.student_code] = { status: a.status, notes: a.notes||'' }; });
+  } catch {
+    const allAttendance = await loadTSV('data/attendance.tsv');
+    allAttendance.filter(a => a.class_id === id).forEach(a => { marks[a.student_code] = { status: a.status, notes: a.notes||'' }; });
+  }
+
+  const enrolled = (currentClass.student_codes||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const students = STUDENTS.filter(s => !enrolled.length || enrolled.includes(s.code));
+
+  document.getElementById('summary-bar').style.display = 'flex';
+  document.getElementById('save-section').style.display = '';
+  renderList(students);
+  updateSummary(students);
+}
+
+function renderList(students) {
+  document.getElementById('student-list').innerHTML = students.map(s => {
+    const m = marks[s.code] || {};
+    const initials = s.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+    return `
+    <div class="student-row" id="row-${s.code}">
+      <div class="student-avatar">${initials}</div>
+      <div class="student-info">
+        <div class="student-name">${s.name}</div>
+        <div class="student-sub">
+          <input class="notes-input" id="notes-${s.code}" placeholder="notes…" aria-label="Attendance notes for ${s.name || s.code}" value="${m.notes||''}" onchange="updateNotes('${s.code}',this.value)">
+        </div>
+      </div>
+      <div class="att-buttons">
+        <button class="att-btn present ${m.status==='present'?'active':''}" onclick="mark('${s.code}','present')">Present</button>
+        <button class="att-btn late   ${m.status==='late'?'active':''}"    onclick="mark('${s.code}','late')">Late</button>
+        <button class="att-btn absent ${m.status==='absent'?'active':''}"  onclick="mark('${s.code}','absent')">Absent</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function mark(code, status) {
+  if (!marks[code]) marks[code] = { notes: '' };
+  marks[code].status = status;
+  const row = document.getElementById(`row-${code}`);
+  row.querySelectorAll('.att-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.classList.contains(status));
+  });
+  const enrolled = (currentClass?.student_codes||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const students = STUDENTS.filter(s => !enrolled.length || enrolled.includes(s.code));
+  updateSummary(students);
+}
+
+function updateNotes(code, val) {
+  if (!marks[code]) marks[code] = {};
+  marks[code].notes = val;
+}
+
+function markAll(status) {
+  const enrolled = (currentClass?.student_codes||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const students = STUDENTS.filter(s => !enrolled.length || enrolled.includes(s.code));
+  students.forEach(s => mark(s.code, status));
+}
+
+function updateSummary(students) {
+  const counts = { present:0, late:0, absent:0, unmarked:0 };
+  students.forEach(s => {
+    const st = marks[s.code]?.status || '';
+    if (st === 'present') counts.present++;
+    else if (st === 'late') counts.late++;
+    else if (st === 'absent') counts.absent++;
+    else counts.unmarked++;
+  });
+  document.getElementById('cnt-present').textContent  = counts.present;
+  document.getElementById('cnt-late').textContent     = counts.late;
+  document.getElementById('cnt-absent').textContent   = counts.absent;
+  document.getElementById('cnt-unmarked').textContent = counts.unmarked;
+}
+
+async function saveAll() {
+  if (!currentClass) { toast('No class selected.','error'); return; }
+  const class_id = currentClass.id || currentClass._id;
+  const records = Object.entries(marks).map(([student_code, m]) => ({
+    student_code, status: m.status || 'absent', notes: m.notes || ''
+  }));
+  if (!records.length) { toast('Mark at least one student first.', 'error'); return; }
+
+  const sheetsUrl = window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url') || '';
+  if (sheetsUrl) {
+    const res = await sheetsPost('mark_attendance_bulk', null, { class_id, records });
+    if (res && res.ok === false) { toast('Could not save attendance.', 'error'); return; }
+    toast('Attendance saved.', 'success');
+    return;
+  }
+
+  try {
+    await API.post('/attendance/bulk', { class_id, records });
+    toast('Attendance saved.', 'success');
+  } catch {
+    records.forEach(r => pendingEnqueue({ type:'attendance', class_id, ...r }));
+    toast('Saved locally — will sync when backend is online.', '');
+  }
+}
+</script>
+</body>
+</html>

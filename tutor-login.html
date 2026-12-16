@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="description" content="Staff sign-in for SitThruSAT.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff sign-in — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+    .login-card { width: 100%; max-width: 400px; }
+    .login-logo { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .form-stack { display: flex; flex-direction: column; gap: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">SitThruSAT</div>
+    <p class="text-sm text-muted" style="margin-bottom:24px;">Staff sign-in.</p>
+
+    <div class="form-stack">
+      <div class="field">
+        <label class="label" for="t-email">Email</label>
+        <input type="email" class="input" id="t-email" autocomplete="username">
+      </div>
+      <div class="field">
+        <label class="label" for="t-password">Password</label>
+        <input type="password" class="input" id="t-password" autocomplete="current-password">
+      </div>
+      <button class="btn btn--primary btn--full" data-label="Sign in" onclick="tutorLogin(this)">Sign in</button>
+      <p class="text-sm text-muted" id="t-status" style="text-align:center;min-height:18px;"></p>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+async function tutorLogin(btn) {
+  const email = document.getElementById('t-email').value.trim();
+  const pass  = document.getElementById('t-password').value;
+  const status = document.getElementById('t-status');
+  if (!email || !pass) { toast('Fill in email and password.', 'error'); return; }
+  if (!SHEETS_URL) { toast('Sheets API is not configured on this deployment.', 'error'); return; }
+
+  btn.disabled = true; btn.textContent = 'Please wait…';
+  status.textContent = '';
+  try {
+    const r = await fetch(SHEETS_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'login', data: { email, password: pass } }),
+    });
+    const res = await r.json();
+
+    if (!res.ok || res.role !== 'tutor') {
+      try { localStorage.removeItem('sts_token'); } catch {}
+      toast('Incorrect credentials.', 'error');
+      return;
+    }
+
+    Auth.set({ code: res.code, name: res.name, email: res.email, tier: res.tier, role: 'tutor' });
+    toast('Welcome, ' + res.name + '.', 'success');
+    setTimeout(() => { window.location.href = 'tutor.html'; }, 700);
+  } catch (e) {
+    toast('Network error — please try again.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = btn.dataset.label;
+  }
+}
+
+document.getElementById('t-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.querySelector('.btn--primary').click();
+});
+</script>
+</body>
+</html>

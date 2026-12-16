@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Track your SAT Math accuracy by domain and your mock score trend over time.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress — SitThruSAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/sitthrusat.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SitThruSAT">
+  <style>
+    .progress-layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; margin-top: 28px; }
+    
+    .prog-nav { position: sticky; top: calc(var(--nav-h) + 20px); }
+    .prog-nav__item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: var(--r-md); font-size: 13px; color: var(--ink-2);
+      cursor: pointer; transition: all .12s; border: none; background: none;
+      text-align: left; width: 100%;
+    }
+    .prog-nav__item:hover { background: var(--paper-2); color: var(--ink); }
+    .prog-nav__item.active { background: var(--ink); color: var(--paper); }
+    .prog-nav__item i { font-size: 15px; }
+    
+    .domain-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 28px; }
+    .domain-card { padding: 18px; border: 1px solid var(--border); border-radius: var(--r-lg); }
+    .domain-card__icon { font-size: 18px; color: var(--ink-3); margin-bottom: 10px; }
+    .domain-card__pct  { font-size: 32px; font-weight: 500; letter-spacing: -.03em; line-height: 1; margin-bottom: 6px; }
+    .domain-card__label{ font-size: 12px; color: var(--ink-3); margin-bottom: 10px; }
+    .domain-card__meta { font-size: 11px; color: var(--ink-4); }
+    
+    .skill-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .skill-table th { text-align: left; padding: 8px 12px; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--border); font-weight: 400; }
+    .skill-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .skill-table tr:last-child td { border-bottom: none; }
+    .skill-table tr:hover td { background: var(--paper-2); }
+    .skill-name  { font-weight: 500; }
+    .skill-sub   { font-size: 11px; color: var(--ink-4); margin-top: 2px; }
+    
+    .mini-bar { width: 80px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    .mini-bar__fill { height: 100%; border-radius: 3px; }
+    
+    .chart-wrap { position: relative; width: 100%; }
+    .chart-svg   { width: 100%; overflow: visible; }
+    .chart-tooltip {
+      position: absolute; background: var(--ink); color: var(--paper);
+      font-size: 11px; padding: 5px 9px; border-radius: 5px; pointer-events: none;
+      white-space: nowrap; opacity: 0; transition: opacity .1s;
+    }
+    .mock-history-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid var(--border); gap: 12px;
+    }
+    .mock-history-row:last-child { border-bottom: none; }
+    
+    .grade-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .grade-table th { text-align: left; padding: 8px 12px; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--border); font-weight: 400; }
+    .grade-table td { padding: 12px; border-bottom: 1px solid var(--border); }
+    .grade-table tr:last-child td { border-bottom: none; }
+    .score-big { font-size: 18px; font-weight: 500; }
+    
+    .section-card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; margin-bottom: 20px; }
+
+    @media (max-width: 900px) {
+      .progress-layout { grid-template-columns: 1fr; }
+      .prog-nav { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+      .domain-cards { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="nav-mount"></div>
+
+<main class="page-body">
+  <div class="container">
+
+    <div style="margin-bottom:4px;">
+      <h2>Progress</h2>
+      <p id="prog-subtitle" class="text-muted">Loading…</p>
+    </div>
+
+    <div class="progress-layout">
+
+            <nav class="prog-nav">
+        <button class="prog-nav__item active" onclick="showSection('overview')"><i class="ti ti-layout-grid"></i>Overview</button>
+        <button class="prog-nav__item" onclick="showSection('skills')"><i class="ti ti-target"></i>Skills</button>
+        <button class="prog-nav__item" onclick="showSection('history')"><i class="ti ti-chart-line"></i>Score history</button>
+        <button class="prog-nav__item" onclick="showSection('grades')"><i class="ti ti-file-text"></i>Grades</button>
+        <button class="prog-nav__item" onclick="showSection('attendance')"><i class="ti ti-calendar-check"></i>Attendance</button>
+      </nav>
+
+            <div>
+
+                <div id="section-overview">
+          <div class="section-label" style="margin-bottom:14px;">Domain accuracy</div>
+          <div class="domain-cards" id="domain-cards"></div>
+
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:16px;">Weakest skills — prioritise these</div>
+            <div id="weak-skills"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:16px;">Strongest skills</div>
+            <div id="strong-skills"></div>
+          </div>
+        </div>
+
+                <div id="section-skills" style="display:none;">
+          <div class="section-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+              <div class="section-label" style="margin-bottom:0;">All skills</div>
+              <select class="select" id="skill-domain-filter" aria-label="Filter skills by domain" style="width:auto;font-size:12px;padding:5px 10px;">
+                <option value="all">All domains</option>
+                <option value="algebra">Algebra</option>
+                <option value="advanced_math">Advanced math</option>
+                <option value="geometry">Geometry</option>
+                <option value="psda">Data analysis</option>
+              </select>
+            </div>
+            <table class="skill-table" id="skill-table">
+              <thead><tr><th>Skill</th><th>Domain</th><th>Accuracy</th><th>Attempts</th><th>Trend</th></tr></thead>
+              <tbody id="skill-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+                <div id="section-history" style="display:none;">
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:16px;">Score over time</div>
+            <div class="chart-wrap" id="trend-chart-wrap">
+              <svg class="chart-svg" id="trend-svg" height="200" viewBox="0 0 600 200"></svg>
+              <div class="chart-tooltip" id="chart-tooltip"></div>
+            </div>
+          </div>
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:14px;">Daily activity</div>
+            <div id="activity-heatmap"></div>
+          </div>
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:14px;">Mock attempts</div>
+            <div id="mock-history-list"></div>
+          </div>
+        </div>
+
+                <div id="section-grades" style="display:none;">
+          <div class="section-card">
+            <div class="section-label" style="margin-bottom:16px;">Mock and test grades</div>
+            <table class="grade-table" id="grade-table">
+              <thead><tr><th>Label</th><th>Score</th><th>Date</th><th>Breakdown</th><th>Notes</th></tr></thead>
+              <tbody id="grade-tbody"><tr><td colspan="5" class="text-muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+                <div id="section-attendance" style="display:none;">
+          <div class="section-card" id="att-summary"></div>
+          <div class="section-card" style="margin-top:16px;">
+            <div class="section-label" style="margin-bottom:16px;">Class-by-class</div>
+            <div id="att-list"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="app/neon.js"></script>
+<script src="app/shared.js"></script>
+<script>
+initNav('dashboard.html');
+
+const user = Auth.get();
+if (!user || user.role === 'tutor') window.location.href = user ? 'tutor.html' : 'login.html';
+
+const userCode = user.code;
+document.getElementById('prog-subtitle').textContent = `${user.name} · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}`;
+
+function showSection(id) {
+  ['overview','skills','history','grades','attendance'].forEach(s => {
+    document.getElementById(`section-${s}`).style.display = s===id ? '' : 'none';
+  });
+  document.querySelectorAll('.prog-nav__item').forEach((btn,i) => {
+    btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${id}'`));
+  });
+}
+
+const DOMAIN_ICONS = { algebra:'ti-math-function', advanced_math:'ti-chart-line', geometry:'ti-triangle', psda:'ti-chart-bar' };
+const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Advanced math', geometry:'Geometry', psda:'Data analysis' };
+const SKILL_LABELS = {
+  linear_eq_1var:'Linear equations (one variable)', linear_eq_2var:'Linear equations (two variables)',
+  linear_func:'Linear functions', linear_ineq:'Linear inequalities',
+  linear_models:'Linear models', linear_word:'Linear word problems',
+  systems_linear:'Systems of linear equations', systems_ineq:'Systems of inequalities',
+  abs_value:'Absolute value',
+  equiv_expr:'Equivalent expressions', func_notation:'Function notation',
+  func_transform:'Function transformations', nonlinear_functions:'Nonlinear functions',
+  quadratic_eq:'Quadratic equations', quadratic_func:'Quadratic functions',
+  poly_func:'Polynomial functions', poly_zeros:'Polynomial zeros',
+  exp_func:'Exponential functions', radical_eq:'Radical equations',
+  rational_eq:'Rational equations', rational_expr:'Rational expressions',
+  rational_exponents:'Rational exponents', complex_nums:'Complex numbers',
+  systems_nonlinear:'Nonlinear systems',
+  area_volume:'Area & volume', circles:'Circles', circles_eq:'Equations of circles',
+  coord_geo:'Coordinate geometry', lines_angles:'Lines & angles',
+  right_triangles:'Right triangles', triangles:'Triangles',
+  trig_basic:'Trigonometry', trig_advanced:'Advanced trigonometry',
+  ratios_rates:'Ratios & rates', percentages:'Percentages', unit_conv:'Unit conversion',
+  one_var_stats:'One-variable statistics', two_var_data:'Two-variable data',
+  two_way_tables:'Two-way tables', probability:'Probability',
+  scatterplots:'Scatterplots', stat_inference:'Statistical inference',
+  weighted_avg:'Weighted averages',
+};
+
+function pctColour(p) { return p >= 70 ? 'var(--green)' : p >= 55 ? 'var(--amber)' : 'var(--red)'; }
+function pctFillCls(p) { return p >= 70 ? 'progress-bar__fill--good' : p >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak'; }
+
+let progressData = null;
+let gradesData   = [];
+let attData      = [];
+let classesData  = [];
+let snapshotsData = [];
+
+async function computeProgressFromResponses(code) {
+  const rows = (await loadTSV('data/responses.tsv')).filter(r => r.student_code === code);
+  const bySkill = {};
+  rows.forEach(r => {
+    if (!bySkill[r.skill]) bySkill[r.skill] = { skill: r.skill, domain: r.domain, attempts: 0, correct: 0 };
+    bySkill[r.skill].attempts++;
+    if (r.correct === '1' || r.correct === 1) bySkill[r.skill].correct++;
+  });
+  const byDomain = {};
+  Object.values(bySkill).forEach(s => {
+    if (!byDomain[s.domain]) byDomain[s.domain] = { domain: s.domain, attempts: 0, correct: 0 };
+    byDomain[s.domain].attempts += s.attempts;
+    byDomain[s.domain].correct  += s.correct;
+  });
+  return { by_skill: Object.values(bySkill), by_domain: Object.values(byDomain) };
+}
+
+async function loadAll() {
+  const [progRes, grRes, attRes, clsRes, snapRes] = await Promise.allSettled([
+    API.get(`/progress/${userCode}`),
+    API.get(`/grades/${userCode}`),
+    API.get(`/attendance/student/${userCode}`),
+    API.get('/classes'),
+    API.get(`/progress/snapshots/${userCode}`),
+  ]);
+
+  progressData = progRes.status === 'fulfilled' ? progRes.value : await computeProgressFromResponses(userCode);
+
+  gradesData = grRes.status === 'fulfilled' && grRes.value.grades
+    ? grRes.value.grades
+    : (await loadTSV('data/grades.tsv', { filter: { student_code: userCode } }))
+        .filter(g => g.student_code === userCode);
+
+  attData = attRes.status === 'fulfilled' && attRes.value.attendance
+    ? attRes.value.attendance
+    : (await loadTSV('data/attendance.tsv')).filter(a => a.student_code === userCode);
+
+  const classes = clsRes.status === 'fulfilled' && clsRes.value.classes
+    ? clsRes.value.classes
+    : await loadTSV('data/classes.tsv');
+  classesData = classes.filter(c => (c.student_codes||'').split(',').map(s=>s.trim()).includes(userCode));
+
+  snapshotsData = snapRes.status === 'fulfilled' && snapRes.value.snapshots
+    ? snapRes.value.snapshots
+    : (await loadTSV('data/progress_snapshots.tsv')).filter(s => s.student_code === userCode)
+        .sort((a,b) => a.snapshot_date.localeCompare(b.snapshot_date));
+
+  renderOverview();
+  renderSkills();
+  renderHistory();
+  renderGrades();
+  renderAttendance();
+}
+
+function renderOverview() {
+  const byDomain = {};
+  (progressData?.by_skill || []).forEach(s => {
+    const d = s.domain || guessDomain(s.skill);
+    if (!byDomain[d]) byDomain[d] = { attempts:0, correct:0 };
+    byDomain[d].attempts += Number(s.attempts);
+    byDomain[d].correct  += Number(s.correct);
+  });
+
+  const domains = ['algebra','advanced_math','geometry','psda'];
+  document.getElementById('domain-cards').innerHTML = domains.map(d => {
+    const v   = byDomain[d] || { attempts:0, correct:0 };
+    const pct = v.attempts ? Math.round(v.correct/v.attempts*100) : null;
+    return `
+    <div class="domain-card">
+      <div class="domain-card__icon"><i class="ti ${DOMAIN_ICONS[d]||'ti-chart-bar'}"></i></div>
+      <div class="domain-card__pct" style="color:${pct!=null?pctColour(pct):'var(--ink-4)'};">${pct!=null?pct+'%':'—'}</div>
+      <div class="domain-card__label">${DOMAIN_LABELS[d]}</div>
+      <div class="progress-bar"><div class="progress-bar__fill ${pctFillCls(pct||0)}" style="width:${pct||0}%"></div></div>
+      <div class="domain-card__meta" style="margin-top:8px;">${v.attempts} attempts</div>
+    </div>`;
+  }).join('');
+
+  const MIN_ATTEMPTS = 3;
+  const all    = progressData?.by_skill || [];
+  const skills = all.filter(s => Number(s.attempts) >= MIN_ATTEMPTS);
+  const sorted = [...skills].sort((a,b) => (Number(a.correct)/Number(a.attempts)) - (Number(b.correct)/Number(b.attempts)));
+  const weak   = sorted.slice(0,4);
+  const strong = sorted.slice(-4).reverse();
+
+  const emptyMsg = buildSkillEmptyMessage(all, MIN_ATTEMPTS);
+  document.getElementById('weak-skills').innerHTML   = renderSkillRows(weak, true, emptyMsg);
+  document.getElementById('strong-skills').innerHTML = renderSkillRows(strong, false, emptyMsg);
+}
+
+function buildSkillEmptyMessage(all, min) {
+  const totalAttempts = all.reduce((n, s) => n + Number(s.attempts || 0), 0);
+  if (!totalAttempts) return 'Answer some practice questions and your strongest and weakest skills will show up here.';
+
+  const closest = [...all].sort((a, b) => Number(b.attempts) - Number(a.attempts))[0];
+  const near = closest
+    ? ` You're closest on <strong>${SKILL_LABELS[closest.skill] || closest.skill.replace(/_/g,' ')}</strong> (${closest.attempts} of ${min}).`
+    : '';
+  return `You've answered ${totalAttempts} question${totalAttempts === 1 ? '' : 's'}, but no single skill has ${min} attempts yet — that's the minimum before an accuracy is worth showing.${near}`;
+}
+
+function renderSkillRows(skills, showAction, emptyMsg) {
+  if (!skills.length) return `<p class="text-sm text-muted">${emptyMsg || 'No data yet — complete some practice first.'}</p>`;
+  return `<div style="display:flex;flex-direction:column;gap:0;">${skills.map(s => {
+    const pct = Math.round(Number(s.correct)/Number(s.attempts)*100);
+    return `<div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:500;">${SKILL_LABELS[s.skill]||s.skill.replace(/_/g,' ')}</div>
+        <div style="font-size:11px;color:var(--ink-3);">${DOMAIN_LABELS[guessDomain(s.skill)]||s.domain} · ${s.attempts} attempts</div>
+      </div>
+      <div class="mini-bar"><div class="mini-bar__fill" style="width:${pct}%;background:${pctColour(pct)};"></div></div>
+      <div style="font-size:13px;font-weight:500;min-width:36px;text-align:right;color:${pctColour(pct)};">${pct}%</div>
+      ${showAction && Auth.isPaid() ? `<a href="quiz.html?mode=drill&skill=${s.skill}&count=10" class="btn btn--primary btn--sm">Drill</a>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderSkills() {
+  const tbody = document.getElementById('skill-tbody');
+  const filter = document.getElementById('skill-domain-filter');
+
+  function render(domain) {
+    const skills = (progressData?.by_skill || []).filter(s => !domain || domain === 'all' || (s.domain||guessDomain(s.skill)) === domain);
+    if (!skills.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-muted" style="padding:20px;">No data yet.</td></tr>'; return; }
+
+    const sorted = [...skills].sort((a,b) => {
+      const pa = Number(a.correct)/Number(a.attempts), pb = Number(b.correct)/Number(b.attempts);
+      return pa - pb;
+    });
+
+    tbody.innerHTML = sorted.map(s => {
+      const pct = Number(s.attempts) ? Math.round(Number(s.correct)/Number(s.attempts)*100) : 0;
+      return `<tr>
+        <td><div class="skill-name">${SKILL_LABELS[s.skill]||s.skill.replace(/_/g,' ')}</div></td>
+        <td><span class="badge badge--muted">${DOMAIN_LABELS[s.domain||guessDomain(s.skill)]||s.domain}</span></td>
+        <td><span style="color:${pctColour(pct)};font-weight:500;">${s.attempts?pct+'%':'—'}</span></td>
+        <td style="color:var(--ink-3);">${s.correct||0}/${s.attempts||0}</td>
+        <td><div class="mini-bar" style="width:100px;"><div class="mini-bar__fill" style="width:${pct}%;background:${pctColour(pct)};"></div></div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  render('all');
+  filter.addEventListener('change', () => render(filter.value));
+}
+
+function renderHistory() {
+  const snaps = snapshotsData;
+  const svg = document.getElementById('trend-svg');
+  const W = 600, H = 200, PAD = 36;
+
+  if (!snaps.length) {
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#bbb" font-size="13">No snapshots yet</text>`;
+  } else {
+    const points = snaps.map((s,i) => ({
+      x: PAD + (i / Math.max(snaps.length-1,1)) * (W - PAD*2),
+      y: H - PAD - ((Number(s.mock_score_latest)||0)/44 * (H - PAD*2)),
+      label: s.snapshot_date,
+      score: s.mock_score_latest,
+    }));
+
+    const pathD = points.map((p,i) => `${i===0?'M':'L'}${p.x},${p.y}`).join(' ');
+    svg.innerHTML = `
+      <defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--ink)" stop-opacity=".08"/>
+        <stop offset="100%" stop-color="var(--ink)" stop-opacity="0"/>
+      </linearGradient></defs>
+      <path d="${pathD} L${points[points.length-1].x},${H-PAD} L${points[0].x},${H-PAD} Z" fill="url(#grad)"/>
+      <path d="${pathD}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      ${points.map((p,i) => `
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--ink)" class="chart-dot" data-label="${p.label}" data-score="${p.score}" data-attempt="${snaps[i].attempt_id||''}"/>
+        <text x="${p.x}" y="${H-10}" text-anchor="middle" fill="#999" font-size="10">${p.label?.slice(5)||''}</text>
+      `).join('')}
+      <line x1="${PAD}" y1="${H-PAD}" x2="${W-PAD}" y2="${H-PAD}" stroke="var(--border)" stroke-width="1"/>
+    `;
+
+    svg.querySelectorAll('.chart-dot').forEach(dot => {
+      dot.style.cursor = 'pointer';
+      dot.addEventListener('mouseenter', e => {
+        const tip = document.getElementById('chart-tooltip');
+        tip.textContent = dot.dataset.attempt
+          ? `${dot.dataset.label}: ${dot.dataset.score}/44 — click to review`
+          : `${dot.dataset.label}: ${dot.dataset.score}/44`;
+        tip.style.opacity = 1;
+        const rect = svg.getBoundingClientRect();
+        tip.style.left = (e.clientX - rect.left + 8) + 'px';
+        tip.style.top  = (e.clientY - rect.top  - 28) + 'px';
+      });
+      dot.addEventListener('mouseleave', () => { document.getElementById('chart-tooltip').style.opacity = 0; });
+      dot.addEventListener('click', () => {
+        if (dot.dataset.attempt) location.href = 'mock-review.html?attempt=' + dot.dataset.attempt;
+      });
+    });
+  }
+
+  const responses = [];
+  document.getElementById('activity-heatmap').innerHTML = `
+    <p class="text-sm text-muted">Activity heatmap available once backend is connected.</p>`;
+
+  renderMockHistory(snaps);
+}
+
+function renderMockHistory(snaps) {
+  const el = document.getElementById('mock-history-list');
+  if (!snaps.length) { el.innerHTML = '<p class="text-muted text-sm">No mock attempts yet.</p>'; return; }
+  el.innerHTML = snaps.slice().reverse().map(s => `
+    <div class="mock-history-row">
+      <div>
+        <div style="font-size:13px;font-weight:500;">${s.mock_score_latest}/44</div>
+        <div class="text-xs text-muted">${s.snapshot_date}</div>
+      </div>
+      ${s.attempt_id
+        ? `<a href="mock-review.html?attempt=${s.attempt_id}" class="btn btn--outline btn--sm">Review</a>`
+        : `<span class="text-xs text-muted">Not reviewable</span>`}
+    </div>`).join('');
+}
+
+function renderGrades() {
+  const tbody = document.getElementById('grade-tbody');
+  if (!gradesData.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-muted" style="padding:20px;">No grades entered yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = gradesData.map(g => {
+    const pct = g.score_max ? Math.round(Number(g.score)/Number(g.score_max)*100) : null;
+    return `<tr>
+      <td><div style="font-weight:500;">${g.label}</div></td>
+      <td>
+        <div class="score-big" style="color:${pct!=null?pctColour(pct):'var(--ink)'};">${g.score}${g.score_max?'/'+g.score_max:''}</div>
+        ${pct!=null?`<div style="font-size:11px;color:var(--ink-4);">${pct}%</div>`:''}
+      </td>
+      <td style="color:var(--ink-3);font-size:12px;">${g.date||''}</td>
+      <td style="font-size:11px;color:var(--ink-3);max-width:180px;">${g.domain_breakdown||'—'}</td>
+      <td style="font-size:12px;color:var(--ink-2);">${g.notes||''}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAttendance() {
+  const present  = attData.filter(a => a.status === 'present').length;
+  const late     = attData.filter(a => a.status === 'late').length;
+  const absent   = attData.filter(a => a.status === 'absent').length;
+  const total    = classesData.filter(c => c.status === 'done').length;
+  const rate     = total ? Math.round((present+late)/total*100) : null;
+
+  document.getElementById('att-summary').innerHTML = `
+    <div class="section-label" style="margin-bottom:14px;">Attendance summary</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+      <div style="text-align:center;">
+        <div style="font-size:28px;font-weight:500;color:var(--green);">${rate!=null?rate+'%':'—'}</div>
+        <div style="font-size:12px;color:var(--ink-3);">Attendance rate</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:28px;font-weight:500;">${present}</div>
+        <div style="font-size:12px;color:var(--ink-3);">Present</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:28px;font-weight:500;color:var(--amber);">${late}</div>
+        <div style="font-size:12px;color:var(--ink-3);">Late</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:28px;font-weight:500;color:var(--red);">${absent}</div>
+        <div style="font-size:12px;color:var(--ink-3);">Absent</div>
+      </div>
+    </div>`;
+
+  const attByClass = {};
+  attData.forEach(a => { attByClass[a.class_id] = a; });
+
+  document.getElementById('att-list').innerHTML = classesData.filter(c => c.status === 'done').map(cls => {
+    const a = attByClass[cls.id] || attByClass[cls._id] || null;
+    const statusColors = { present:'var(--green)', late:'var(--amber)', absent:'var(--red)' };
+    return `<div style="display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);">
+      <div style="width:8px;height:8px;border-radius:50%;background:${a?statusColors[a.status]||'var(--border-mid)':'var(--border-mid)'};flex-shrink:0;"></div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:500;">${cls.title}</div>
+        <div style="font-size:11px;color:var(--ink-3);">${cls.date} · ${cls.type}</div>
+      </div>
+      <span class="badge ${a?.status==='present'?'badge--success':a?.status==='late'?'badge--warning':a?.status==='absent'?'badge--danger':'badge--muted'}">
+        ${a?.status||'—'}
+      </span>
+      ${a?.notes ? `<span style="font-size:11px;color:var(--ink-4);">${a.notes}</span>` : ''}
+    </div>`;
+  }).join('') || '<p class="text-sm text-muted">No completed classes yet.</p>';
+}
+
+const SKILL_DOMAIN = {};
+[['algebra', ['linear_eq_1var','linear_eq_2var','linear_func','linear_ineq','linear_models',
+              'linear_word','systems_linear','systems_ineq','abs_value']],
+ ['advanced_math', ['equiv_expr','func_notation','func_transform','nonlinear_functions',
+                    'quadratic_eq','quadratic_func','poly_func','poly_zeros','exp_func',
+                    'radical_eq','rational_eq','rational_expr','rational_exponents',
+                    'complex_nums','systems_nonlinear']],
+ ['geometry', ['area_volume','circles','circles_eq','coord_geo','lines_angles',
+               'right_triangles','triangles','trig_basic','trig_advanced']],
+ ['psda', ['ratios_rates','percentages','unit_conv','one_var_stats','two_var_data',
+           'two_way_tables','probability','scatterplots','stat_inference','weighted_avg']],
+].forEach(([domain, skills]) => skills.forEach(s => { SKILL_DOMAIN[s] = domain; }));
+
+function guessDomain(skill) {
+  return SKILL_DOMAIN[skill] || '';
+}
+
+loadAll();
+</script>
+</body>
+</html>
