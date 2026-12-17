@@ -1,5 +1,5 @@
 name: Add lecture
-# Actions tab -> "Add lecture" -> Run workflow. Validates, then opens a PR; merge it to publish.
+# Actions tab -> "Add lecture" -> Run workflow. Validates, commits to main and deploys. No PR to merge.
 # Host the video on YouTube (unlisted is fine). Members-only lists are encrypted at deploy.
 on:
   workflow_dispatch:
@@ -11,7 +11,8 @@ on:
       skill:   { description: Skill id, required: false }
       summary: { description: One-line summary, required: false }
 
-permissions: { contents: write, pull-requests: write }
+permissions: { contents: write, actions: write }
+concurrency: { group: cms-publish, cancel-in-progress: false }
 
 jobs:
   add:
@@ -30,11 +31,11 @@ jobs:
           SUMMARY: ${{ inputs.summary }}
         run: python scripts/add-content.py lecture
       - run: python scripts/build-content.py && python scripts/check-content.py
-      - name: Open a pull request
+      - name: Publish to main
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          B="cms/lecture-${{ github.run_id }}"
           git config user.name "sitthrusat-cms"; git config user.email "cms@users.noreply.github.com"
-          git checkout -b "$B"; git add -A; git commit -m "Add lecture (via workflow)"
-          git push -u origin "$B"
-          gh pr create --base main --head "$B" --title "Add lecture" --body "Added from the Actions form. CI validates it; merge to publish."
+          git add -A; git commit -m "Add lecture (via form)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          # pushes made with GITHUB_TOKEN don't trigger other workflows, so start the deploy explicitly
+          gh workflow run deploy.yml --ref main

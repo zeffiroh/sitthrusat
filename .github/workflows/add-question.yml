@@ -1,5 +1,5 @@
 name: Add question
-# Actions tab -> "Add question" -> Run workflow. Validates, then opens a PR; merge it to publish.
+# Actions tab -> "Add question" -> Run workflow. Validates, commits to main and deploys. No PR to merge.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,8 @@ on:
       answer:      { description: 'MCQ: letter A-D. Grid-in: the numeric answer', required: true }
       explanation: { description: Worked explanation, required: true }
 
-permissions: { contents: write, pull-requests: write }
+permissions: { contents: write, actions: write }
+concurrency: { group: cms-publish, cancel-in-progress: false }
 
 jobs:
   add:
@@ -35,11 +36,11 @@ jobs:
           EXPLANATION: ${{ inputs.explanation }}
         run: python scripts/add-content.py question
       - run: python scripts/build-content.py && python scripts/check-content.py
-      - name: Open a pull request
+      - name: Publish to main
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          B="cms/question-${{ github.run_id }}"
           git config user.name "sitthrusat-cms"; git config user.email "cms@users.noreply.github.com"
-          git checkout -b "$B"; git add -A; git commit -m "Add question (via workflow)"
-          git push -u origin "$B"
-          gh pr create --base main --head "$B" --title "Add question" --body "Added from the Actions form. CI validates it; merge to publish."
+          git add -A; git commit -m "Add question (via form)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+          # pushes made with GITHUB_TOKEN don't trigger other workflows, so start the deploy explicitly
+          gh workflow run deploy.yml --ref main
