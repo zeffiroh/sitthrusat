@@ -3,6 +3,7 @@
 
     python scripts/publish.py build _site     # encrypt paid items, strip plaintext from _site
     python scripts/publish.py sync            # upsert catalog + keys into Neon (needs DATABASE_URL)
+    python scripts/publish.py cms             # bake tutor edits (cms_content) into data/*.tsv before build
 
 Paid item = `source` set and (price > 0 or it has a parent that unlocks it). Its source file is AES-256-GCM encrypted to
 _site/vault/<id>.enc (12-byte nonce || ciphertext+tag). The key is
@@ -74,11 +75,55 @@ def sync():
     print('synced %d catalog items' % len(rows))
 
 
+QCOLS = ['id', 'domain', 'skill', 'difficulty', 'type', 'question', 'choices', 'answer',
+         'answer_value', 'explanation', 'mock_eligible', 'context', 'figure']
+LCOLS = ['id', 'title', 'domain', 'skill', 'format', 'yt_id', 'min_tier', 'duration_min',
+         'published_date', 'summary', 'class_id', 'unit', 'syllabus_order']
+
+
+def cms():
+    """Fold the in-site edits into the TSVs of this checkout (CI only; never committed).
+    Same id replaces the git row wherever it lives, hidden removes it, new ids append to the
+    file their access puts them in (paid/members files are then encrypted by `build`)."""
+    import psycopg, re
+    with psycopg.connect(os.environ['DATABASE_URL']) as con, con.cursor() as cur:
+        cur.execute("SELECT to_regclass('public.cms_content')")
+        if cur.fetchone()[0] is None:
+            print('cms_content not created yet; skipping'); return
+        cur.execute('SELECT kind, id, access, hidden, data, pack FROM cms_content ORDER BY updated_at')
+        found = cur.fetchall()
+    clean = lambda v: re.sub(r'[\t\r\n]+', ' ', str(v if v is not None else '')).strip()
+    data = ROOT / 'data'
+    for kind, cols, files, dest in (
+            ('question', QCOLS, [data / 'qbank/questions.tsv'] + sorted((data / 'qbank/packs').glob('*.tsv')),
+             lambda a, p: data / 'qbank/questions.tsv' if a == 'free' else data / 'qbank/packs' / (p[3:] + '.tsv')),
+            ('lecture', LCOLS, [data / 'lectures.tsv', data / 'lectures-members.tsv'],
+             lambda a, p: data / ('lectures.tsv' if a == 'free' else 'lectures-members.tsv'))):
+        mine = [r for r in found if r[0] == kind]
+        ids = {r[1] for r in mine}
+        for f in files:                                   # drop every row that cms overrides
+            lines = f.read_text(encoding='utf-8').rstrip('\n').split('\n')
+            keep = [lines[0]] + [l for l in lines[1:] if l.strip() and l.split('\t', 1)[0] not in ids]
+            f.write_text('\n'.join(keep) + '\n', encoding='utf-8', newline='')
+        for _, rid, access, hidden, d, pack in mine:
+            if hidden:
+                continue
+            d = {**d, 'id': rid}
+            target = dest(access, pack or '')
+            if not target.exists():                       # unknown pack: never publish it in plaintext
+                print('cms: skipped %s (unknown pack %r)' % (rid, pack)); continue
+            with open(target, 'a', encoding='utf-8', newline='') as fh:
+                fh.write('\t'.join(clean(d.get(c, '')) for c in cols) + '\n')
+        print('cms: %d %s row(s)' % (len(mine), kind))
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'build' and len(sys.argv) == 3:
         build(sys.argv[2])
     elif cmd == 'sync':
         sync()
+    elif cmd == 'cms':
+        cms()
     else:
         sys.exit(__doc__)

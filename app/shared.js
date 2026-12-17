@@ -305,6 +305,11 @@ async function loadQbankTSVs(opts = {}) {
       const extra = (await window.NeonShim.loadPacks(parseTSV, 'qb-'))
         .filter(q => (!opts.domain || q.domain === opts.domain) && (!opts.skill || q.skill === opts.skill));
       registerQuestions(extra);
+      // In-site edits (tutor-content.html): replace by id, drop hidden, add new.
+      const cms = await window.NeonShim.cmsRows('question');
+      const match = q => (!opts.domain || q.domain === opts.domain) && (!opts.skill || q.skill === opts.skill);
+      cms.forEach(c => { if (c.hidden) delete window.QUESTION_REGISTRY[c.id]; });
+      registerQuestions(window.NeonShim.applyCms([], cms.filter(c => !c.hidden), match));
     }
     return true;
   } catch (e) { console.warn('loadQbankTSVs:', e); return false; }
@@ -1083,7 +1088,9 @@ window.loadTSV = async function (path, opts) {
   const rows = await _loadTSVBase(path, opts);
   if (path === 'data/lectures.tsv' && window.NeonShim && !Auth.isGuest()) {
     const extra = await window.NeonShim.loadPacks(parseTSV, 'lectures-');
-    if (extra.length) return [...rows, ...extra.map(r => ({ ...r, min_tier: 'paid' }))];
+    const all = [...rows, ...extra.map(r => ({ ...r, min_tier: 'paid' }))];
+    const cms = await window.NeonShim.cmsRows('lecture');
+    return cms.length ? window.NeonShim.applyCms(all, cms) : (extra.length ? all : rows);
   }
   return rows;
 };

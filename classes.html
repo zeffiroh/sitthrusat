@@ -182,10 +182,13 @@ function renderUpcoming(classes) {
     const statusMap = { live:'live', soon:'soon', upcoming:'', done:'done' };
     const dotCls = `status-dot--${statusMap[status] || 'done'}`;
 
+    const openSession = OPEN_SESSIONS[cls.id];
     const action = !user
       ? `<a href="login.html" class="btn btn--outline btn--sm">Sign in to join</a>`
       : !enrolled
       ? `<button class="btn btn--outline btn--sm" onclick="requestJoin('${cls.id}')">Request spot</button>`
+      : openSession
+      ? `<a href="together.html?session=${encodeURIComponent(openSession)}" class="btn btn--success btn--sm"><i class="ti ti-player-play"></i> Join test</a>`
       : status === 'live' || status === 'soon'
       ? `<a href="${cls.meet_link}" target="_blank" class="btn btn--success btn--sm"><i class="ti ti-video"></i> Join Meet</a>`
       : `<span class="text-muted text-sm">Join opens 15 min before</span>`;
@@ -271,6 +274,21 @@ function renderRecordings(classes) {
 }
 
 let ALL_CLASSES = [];
+// class_id -> id of a together-test session the tutor has open (waiting or live), whatever the class time
+let OPEN_SESSIONS = {};
+async function loadOpenSessions() {
+  const url = window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url');
+  if (!url || !user) return false;
+  try {
+    const j = await (await fetch(`${url}?sheet=together_sessions`)).json();
+    const next = {};
+    (j.rows || []).forEach(t => { if (t.class_id && (t.status === 'waiting' || t.status === 'live')) next[t.class_id] = t.id; });
+    const changed = JSON.stringify(next) !== JSON.stringify(OPEN_SESSIONS);
+    OPEN_SESSIONS = next;
+    return changed;
+  } catch { return false; }
+}
+setInterval(async () => { if (await loadOpenSessions() && ALL_CLASSES.length) renderUpcoming(ALL_CLASSES); }, 20000);
 let OPEN_SLOTS  = [];
 let MY_BOOKINGS = [];
 
@@ -433,7 +451,7 @@ document.querySelectorAll('.tab').forEach(t => {
 
 function loadClasses() {
   document.getElementById('upcoming-list').innerHTML = '<div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div>';
-  return loadTSV('data/classes.tsv').then(classes => {
+  return Promise.all([loadTSV('data/classes.tsv'), loadOpenSessions()]).then(([classes]) => {
     if (loadFailed(classes)) {
       document.getElementById('upcoming-list').innerHTML =
         `<p class="text-sm" style="color:var(--red);">Couldn't load your classes — check your connection.

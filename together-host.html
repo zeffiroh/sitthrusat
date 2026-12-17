@@ -179,6 +179,7 @@ if (!Auth.isTutor()) window.location.href = 'index.html';
 requireTutorKey('the roster');
 
 let STUDENTS = [];
+let NAME_BY_CODE = {};
 
 let sessionId = null;
 let session   = null;
@@ -247,7 +248,8 @@ async function loadStudentsForSession(class_id, allAnswers) {
   ]);
   const cls = classes.find(c => c.id === class_id);
   const nameByCode = {};
-  students.forEach(s => { nameByCode[s.code] = s.name; });
+  students.forEach(s => { nameByCode[s.code] = s.name || s.email; });
+  NAME_BY_CODE = nameByCode;
 
   let codes = cls?.student_codes ? cls.student_codes.split(',').map(s => s.trim()).filter(Boolean) : [];
   const answeredCodes = (allAnswers || []).map(a => a.student_code).filter(Boolean);
@@ -318,7 +320,10 @@ async function pollOnce() {
     allSessionAnswers.forEach(a => {
       const qi = Number(a.question_idx);
       if (!answers[qi]) answers[qi] = {};
-      answers[qi][a.student_code] = { answer: a.answer, correct: a.correct === '1' || a.correct === 1 };
+      answers[qi][a.student_code] = { answer: a.answer, correct: a.correct === '1' || a.correct === 1, ms: Number(a.time_ms) || 0 };
+      // students who join after the session was created still need a slot
+      if (a.student_code && !STUDENTS.some(s => s.code === a.student_code))
+        STUDENTS.push({ code: a.student_code, name: NAME_BY_CODE[a.student_code] || a.student_code });
     });
 
     const newIdx = Number(session?.current_question_idx || 0);
@@ -392,17 +397,20 @@ function renderQuestion(idx) {
 function renderStudentGrid(idx) {
   const ans = answers[idx] || {};
   const rev = revealed[idx];
+  // tutor-only view: show each student's pick as soon as they answer; right/wrong colouring after Reveal
   document.getElementById('student-grid').innerHTML = STUDENTS.map(s => {
     const a = ans[s.code];
     let cls = ''; let status = 'waiting';
-    if (a && rev)      { cls = a.correct ? 'correct' : 'wrong'; status = a.correct ? `✓ ${a.answer}` : `✗ ${a.answer}`; }
-    else if (a)        { cls = 'answered'; status = 'answered'; }
-    return `<div class="student-slot ${cls}">
-      <div class="student-slot__name">${s.name}</div>
+    const t = a && a.ms ? ` · ${Math.round(a.ms / 1000)}s` : '';
+    if (a && rev)      { cls = a.correct ? 'correct' : 'wrong'; status = `${a.correct ? '✓' : '✗'} ${escHtml(a.answer)}${t}`; }
+    else if (a)        { cls = 'answered'; status = `${escHtml(a.answer)}${t}`; }
+    return `<div class="student-slot ${cls}" title="${escHtml(s.code)}">
+      <div class="student-slot__name">${escHtml(s.name)}</div>
       <div class="student-slot__status">${status}</div>
     </div>`;
   }).join('');
 }
+function escHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function renderTally(idx) {
   const q   = questions[idx];

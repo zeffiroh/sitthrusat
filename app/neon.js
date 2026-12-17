@@ -290,5 +290,25 @@
     } catch (e) { console.warn('loadPacks:', e.message); return []; }
   }
 
-  window.NeonShim = { handle, rpc, rest, signOut: signOutNeon, openVault, loadPacks, token };
+  // Tutor edits from tutor-content.html (table cms_content). RLS returns only rows the caller
+  // may read, so paid questions reach owners only. Each row: { id, access, hidden, data }.
+  const cmsCache = {};
+  function cmsRows(kind, fresh) {
+    if (!DATA) return Promise.resolve([]);
+    if (fresh || !cmsCache[kind]) cmsCache[kind] = rest('GET', `/cms_content?select=id,access,pack,hidden,data,updated_at&kind=eq.${enc(kind)}&order=updated_at`)
+      .catch(e => { console.warn('cms:', e.message); delete cmsCache[kind]; return []; });
+    return cmsCache[kind];
+  }
+  // Apply cms rows over a list of TSV rows: same id replaces, hidden removes, new ids append.
+  function applyCms(rows, cms, filter) {
+    const byId = new Map(rows.map(r => [r.id, r]));
+    for (const c of cms) {
+      if (c.hidden) { byId.delete(c.id); continue; }
+      const d = strRow({ ...c.data, id: c.id });
+      if (!filter || filter(d)) byId.set(c.id, d); else byId.delete(c.id);
+    }
+    return [...byId.values()];
+  }
+
+  window.NeonShim = { handle, rpc, rest, signOut: signOutNeon, openVault, loadPacks, token, cmsRows, applyCms };
 })();

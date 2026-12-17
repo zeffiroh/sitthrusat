@@ -128,12 +128,14 @@
 
       <section class="help-section" id="content">
         <h3>Adding content</h3>
-        <p class="help-sub">Everything lives in the GitHub repo under <code>data/</code>. The Add lecture / Add question forms publish straight away (live in ~2 minutes); bulk edits still go through a pull request.</p>
+        <p class="help-sub">Lectures and questions are edited on the site itself: Tutor dashboard → <b>Lectures &amp; questions</b>. No GitHub, no merging.</p>
         <ol class="step-list">
-          <li><b>Lecture:</b> upload to YouTube, then GitHub → Actions → <b>Add lecture</b>, fill the form, Run workflow. Done.</li>
-          <li><b>One question:</b> GitHub → Actions → <b>Add question</b>, fill the form, Run workflow. Done.</li>
+          <li><b>Lecture:</b> upload to YouTube (unlisted is fine), then <b>New lecture</b>: paste the link, pick Free or Members only, Save. Live for signed-in students straight away.</li>
+          <li><b>Question:</b> <b>Questions</b> tab → <b>New question</b>. The preview renders LaTeX the way students see it, and Save is blocked until the question would pass the site's checks.</li>
+          <li><b>Edit or hide:</b> click any lecture or question in the list. <b>Hide</b> removes it for students; <b>Revert to git version</b> undoes your edits to an original item.</li>
+          <li>Signed-out visitors see changes after the next automatic deploy (every 6 hours), or run <b>Actions → Deploy site</b> on GitHub to publish now.</li>
           <li><b>Notes / blog:</b> Pages CMS (pagescms.org, sign in with GitHub, pick the repo). Diagrams go in <code>data/notes/figures/</code>.</li>
-          <li><b>Lots of questions:</b> edit the TSVs in <code>data/qbank/</code> on a branch and open a PR. CI checks them before I can merge.</li>
+          <li><b>Lots of questions at once:</b> edit the TSVs in <code>data/qbank/</code> on a branch and open a PR. CI checks them before I can merge.</li>
           <li><b>Prices, courses, classes for sale:</b> <code>data/catalog.tsv</code>.</li>
           <li><b>Together-test quiz:</b> add a row to <code>cohort_quizzes</code> in the Neon SQL editor: a title and a comma-separated list of question IDs.</li>
         </ol>

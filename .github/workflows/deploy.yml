@@ -3,6 +3,7 @@ on:
   pull_request: { branches: [main] }
   push: { branches: [main] }
   workflow_dispatch:
+  schedule: [{ cron: '17 */6 * * *' }]   # bake in-site tutor edits for signed-out visitors
 
 jobs:
   check:
@@ -28,7 +29,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install cryptography "psycopg[binary]"
-      - run: python scripts/build-content.py
+      - name: Bake in-site tutor edits into the TSVs
+        run: python scripts/publish.py cms
+      - run: python scripts/build-content.py && python scripts/check-content.py
       - name: Assemble site, encrypt paid content, drop its plaintext
         run: |
           mkdir _site
