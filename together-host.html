@@ -20,7 +20,6 @@
     /* question + whiteboard (what students see) | tutor dashboard: controls, tally, students */
     .host-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(240px,1fr); gap: 16px; margin-top: 20px; align-items: start; }
     .host-dash-pane { position: sticky; top: 12px; }
-    @media (max-width: 560px) { .host-layout { grid-template-columns: 1fr; } .host-dash-pane { position: static; } }
     main.page-body > .container { max-width: none; }
     .host-bar {
       display: flex; align-items:center; gap:12px; padding:14px 18px;
@@ -230,7 +229,10 @@ async function loadHistoricalSession(id) {
     return;
   }
   sessionId = id;
-  allSessionAnswers = allAnswers.filter(a => a.session_id === id);
+  const seenAns = new Set();
+  allSessionAnswers = allAnswers.filter(a => a.session_id === id)
+    .sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)))
+    .filter(a => { const k = a.student_code + '|' + a.question_idx; if (seenAns.has(k)) return false; seenAns.add(k); return true; });
   await loadStudentsForSession(session.class_id, allSessionAnswers);
 
   const quiz = quizzes.find(q => q.id === session.quiz_id);
@@ -322,11 +324,16 @@ async function pollOnce() {
     if (json.session) session = json.session;
     String(session?.revealed || '').split(',').filter(Boolean).forEach(i => { revealed[Number(i)] = true; });
 
-    allSessionAnswers = json.answers || [];
+    // one answer per student per question: the earliest wins (a reload or second device can't re-answer)
+    const seenAns = new Set();
+    allSessionAnswers = (json.answers || [])
+      .slice().sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)))
+      .filter(a => { const k = a.student_code + '|' + a.question_idx; if (seenAns.has(k)) return false; seenAns.add(k); return true; });
     answers = {};
     allSessionAnswers.forEach(a => {
       const qi = Number(a.question_idx);
       if (!answers[qi]) answers[qi] = {};
+      if (answers[qi][a.student_code]) return;   // first answer counts
       answers[qi][a.student_code] = { answer: a.answer, correct: a.correct === '1' || a.correct === 1, ms: Number(a.time_ms) || 0 };
       // students who join after the session was created still need a slot
       if (a.student_code && !STUDENTS.some(s => s.code === a.student_code))

@@ -17,7 +17,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SitThruSAT">
   <style>
-    .together-shell { max-width: 640px; margin: 0 auto; padding-top: 32px; }
+    .together-shell { max-width: 1280px; margin: 0 auto; padding-top: 24px; }
+    /* question | boards, side by side at every width a laptop or tablet has */
+    .t-layout { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+    .t-board-pane { position: sticky; top: 12px; }
+    @media (max-width: 600px) { .t-layout { grid-template-columns: 1fr; } .t-board-pane { position: static; } }
+    .board-tabs { display:flex; gap:4px; padding:6px; background:var(--paper-2); border-bottom:1px solid var(--border); align-items:center; }
+    .board-tab { border:1px solid transparent; background:none; padding:5px 10px; border-radius:var(--r-sm); font-size:12px; color:var(--ink-3); cursor:pointer; }
+    .board-tab.active { background:var(--paper); border-color:var(--border); color:var(--ink); font-weight:500; }
+    .board-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--ink-4); pointer-events:none; }
+    .scratch-tools { display:flex; gap:6px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--border); font-size:11px; color:var(--ink-4); }
     .status-bar {
       display: flex; align-items:center; gap: 12px; padding: 12px 16px;
       background: var(--paper-2); border-radius: var(--r-lg); margin-bottom: 28px;
@@ -49,7 +58,7 @@
     .cohort-dot.correct  { background:var(--green); }
     .cohort-dot.wrong    { background:var(--red); }
 
-    .wb-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; margin-top:14px; }
+    .wb-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; }
     .wb-label { font-size:11px; color:var(--ink-4); padding:8px 10px; background:var(--paper-2); border-bottom:1px solid var(--border); }
     #wb-view-canvas { pointer-events:none; display:block; }
     .q-choice--picked { border-color: var(--ink); background: var(--paper-3); } 
@@ -103,6 +112,7 @@
 
             <div class="together-progress" id="t-dots"></div>
 
+      <div class="t-layout" id="t-layout">
             <div id="main-area">
         <div class="waiting-screen">
           <i class="ti ti-users"></i>
@@ -111,9 +121,26 @@
         </div>
       </div>
 
-            <div class="wb-wrap" id="wb-wrap" style="display:none;">
-        <div class="wb-label">Tutor's whiteboard</div>
-        <canvas id="wb-view-canvas" width="560" height="300"></canvas>
+        <div class="t-board-pane" id="board-pane">
+          <div class="wb-wrap" id="wb-wrap">
+            <div class="board-tabs" role="tablist">
+              <button class="board-tab active" id="tab-tutor" onclick="showBoard('tutor')"><i class="ti ti-chalkboard"></i> Tutor's board</button>
+              <button class="board-tab" id="tab-scratch" onclick="showBoard('scratch')"><i class="ti ti-pencil"></i> My scratchpad</button>
+            </div>
+            <div id="board-tutor" style="position:relative;">
+              <canvas id="wb-view-canvas" width="560" height="300"></canvas>
+              <div class="board-empty" id="tutor-board-empty">Your tutor hasn't drawn on this question yet.</div>
+            </div>
+            <div id="board-scratch" style="display:none;">
+              <div class="scratch-tools">
+                <button class="btn btn--ghost btn--sm" onclick="scratchUndo()"><i class="ti ti-arrow-back-up"></i> Undo</button>
+                <button class="btn btn--ghost btn--sm" onclick="scratchClear()"><i class="ti ti-trash"></i> Clear</button>
+                <span style="margin-left:auto;">Only you see this. It isn't saved.</span>
+              </div>
+              <canvas id="scratch-canvas" width="560" height="300"></canvas>
+            </div>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -170,19 +197,29 @@ async function pollOnce() {
     const prevStatus = session?.status;
     const prevIdx    = Number(session?.current_question_idx || 0);
     const prevRevealed = String(session?.revealed || '');
+    let restoredAnswer = false;
     session = json.session;
 
-    allSessionAnswers = json.answers || [];
+    // one answer per student per question: the earliest wins (a reload or second device can't re-answer)
+    const seenAns = new Set();
+    allSessionAnswers = (json.answers || [])
+      .slice().sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)))
+      .filter(a => { const k = a.student_code + '|' + a.question_idx; if (seenAns.has(k)) return false; seenAns.add(k); return true; });
     cohortAns = {};
     allSessionAnswers.forEach(a => {
       const qi = Number(a.question_idx);
       if (!cohortAns[qi]) cohortAns[qi] = {};
       cohortAns[qi][a.student_code] = { correct: a.correct === '1' || a.correct === 1 };
+      // my own earlier answer (from before a reload or on another device) is final: restore it, no second try
+      if (a.student_code === userCode && answers[qi] === undefined) {
+        answers[qi] = { chosen: a.answer, correct: a.correct === '1' || a.correct === 1 };
+        restoredAnswer = true;
+      }
     });
 
     if (session.status === 'completed') { showEnded(); return; }
     if (session.status !== prevStatus || Number(session.current_question_idx) !== prevIdx
-        || String(session.revealed || '') !== prevRevealed) {
+        || String(session.revealed || '') !== prevRevealed || restoredAnswer) {
       onSessionUpdate();
     } else {
       renderCohortDots(Number(session.current_question_idx));
@@ -194,25 +231,60 @@ async function pollOnce() {
 }
 
 function pollWhiteboard(row) {
-  const wrap = document.getElementById('wb-wrap');
-  if (!row || !row.scene_json) { wrap.style.display = 'none'; wbLastUpdatedAt = null; return; }
-  wrap.style.display = '';
+  ensureTutorBoard();
+  const empty = document.getElementById('tutor-board-empty');
+  if (!row || !row.scene_json) {
+    if (wbLastUpdatedAt !== null) { wbCanvas.clear(); wbLastUpdatedAt = null; }
+    empty.style.display = ''; return;
+  }
+  empty.style.display = 'none';
   if (row.updated_at === wbLastUpdatedAt) return;
   wbLastUpdatedAt = row.updated_at;
-  if (!wbCanvas) {
-    wbCanvas = new fabric.StaticCanvas('wb-view-canvas');
-    fitViewWb(); window.addEventListener('resize', fitViewWb);
-  }
   wbCanvas.loadFromJSON(row.scene_json, () => { fitViewWb(); wbCanvas.renderAll(); });
 }
 let wbCanvas = null;
 // tutor draws on a 560x300 board; scale it to the width available here
-function fitViewWb() {
+function fitBoard(c) {
+  if (!c) return;
   const w = document.getElementById('wb-wrap')?.clientWidth || 560;
   const z = w / 560;
-  wbCanvas.setDimensions({ width: w, height: Math.round(300 * z) });
-  wbCanvas.setZoom(z);
+  c.setDimensions({ width: w, height: Math.round(300 * z) });
+  c.setZoom(z);
 }
+function fitViewWb() { fitBoard(wbCanvas); fitBoard(scratchCanvas); }
+function ensureTutorBoard() {
+  if (wbCanvas) return;
+  wbCanvas = new fabric.StaticCanvas('wb-view-canvas');
+  fitViewWb(); window.addEventListener('resize', fitViewWb);
+}
+
+// student's own scratchpad: local only, one drawing per question, gone when the page closes
+let scratchCanvas = null;
+let scratchIdx = null;
+const scratchByQ = {};
+function ensureScratch() {
+  if (scratchCanvas) return;
+  scratchCanvas = new fabric.Canvas('scratch-canvas', { isDrawingMode: true });
+  scratchCanvas.freeDrawingBrush.width = 2;
+  scratchCanvas.freeDrawingBrush.color = '#1d4ed8';
+  fitBoard(scratchCanvas);
+}
+function showBoard(which) {
+  document.getElementById('board-tutor').style.display   = which === 'tutor' ? '' : 'none';
+  document.getElementById('board-scratch').style.display = which === 'scratch' ? '' : 'none';
+  document.getElementById('tab-tutor').classList.toggle('active', which === 'tutor');
+  document.getElementById('tab-scratch').classList.toggle('active', which === 'scratch');
+  if (which === 'scratch') { ensureScratch(); switchScratch(Number(session?.current_question_idx || 0)); fitBoard(scratchCanvas); scratchCanvas.renderAll(); }
+}
+function switchScratch(idx) {
+  if (!scratchCanvas || idx === scratchIdx) return;
+  if (scratchIdx !== null) scratchByQ[scratchIdx] = scratchCanvas.toJSON();
+  scratchIdx = idx;
+  scratchCanvas.clear();
+  if (scratchByQ[idx]) scratchCanvas.loadFromJSON(scratchByQ[idx], () => scratchCanvas.renderAll());
+}
+function scratchUndo() { const o = scratchCanvas?.getObjects(); if (o?.length) scratchCanvas.remove(o[o.length - 1]); }
+function scratchClear() { scratchCanvas?.clear(); }
 
 function onSessionUpdate() {
   if (!session) return;
@@ -254,7 +326,7 @@ function renderQuestion(idx) {
   const q = questions[idx];
   if (!q) { document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">Question not found.</p>'; return; }
 
-  if (idx !== currentRenderedIdx) { currentRenderedIdx = idx; questionShownAt = Date.now(); }
+  if (idx !== currentRenderedIdx) { currentRenderedIdx = idx; questionShownAt = Date.now(); switchScratch(idx); }
 
   document.getElementById('q-counter').textContent = `${idx+1}/${questions.length}`;
   const answered = answers[idx] !== undefined;
@@ -362,7 +434,8 @@ const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Adv. Math', geometry:'
 
 async function showEnded() {
   clearInterval(pollTimer);
-  document.getElementById('wb-wrap').style.display = 'none';
+  document.getElementById('board-pane').style.display = 'none';
+  document.getElementById('t-layout').style.gridTemplateColumns = '1fr';
   setStatus('Ended', '', 'amber');
 
   await ensureQuestionsLoaded();
