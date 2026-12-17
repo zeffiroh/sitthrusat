@@ -17,8 +17,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SitThruSAT">
   <style>
-    .host-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; margin-top: 28px; }
-    @media (max-width: 768px) { .host-layout { grid-template-columns: 1fr; } }
+    .host-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 24px; margin-top: 28px; align-items: start; }
+    .host-wb-pane { position: sticky; top: 16px; }
+    @media (max-width: 1000px) { .host-layout { grid-template-columns: 1fr; } .host-wb-pane { position: static; } }
     .host-bar {
       display: flex; align-items:center; gap:12px; padding:14px 18px;
       background:var(--ink); color:var(--paper); border-radius:var(--r-lg);
@@ -137,8 +138,17 @@
                     <div class="section-label" style="margin-bottom:10px;">Current question <span id="q-idx-label" style="font-weight:400;color:var(--ink-4);"></span></div>
           <div class="q-preview" id="q-preview">—</div>
 
-                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Whiteboard <span style="font-weight:400;color:var(--ink-4);">— students see this live under the question</span></div>
-          <div class="wb-wrap">
+                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Responses</div>
+          <div class="answer-tally" id="answer-tally"></div>
+          <div style="font-size:11px;color:var(--ink-4);margin-top:8px;" id="answer-count"></div>
+
+          <div class="section-label" style="margin-bottom:12px;margin-top:20px;">Students</div>
+          <div class="student-answer-grid" id="student-grid"></div>
+        </div>
+
+        <div class="host-wb-pane">
+                    <div class="section-label" style="margin-bottom:10px;">Whiteboard <span style="font-weight:400;color:var(--ink-4);">— students see this live under the question</span></div>
+          <div class="wb-wrap" id="wb-host-wrap">
             <div class="wb-toolbar">
               <input type="color" id="wb-color" aria-label="Pen colour" value="#111111" onchange="wbSetColor(this.value)">
               <input type="range" id="wb-width" aria-label="Pen thickness" min="1" max="12" value="3" oninput="wbSetWidth(this.value)" style="width:80px;">
@@ -149,14 +159,6 @@
             <canvas id="wb-canvas" width="560" height="300"></canvas>
           </div>
 
-                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Responses</div>
-          <div class="answer-tally" id="answer-tally"></div>
-          <div style="font-size:11px;color:var(--ink-4);margin-top:8px;" id="answer-count"></div>
-        </div>
-
-                <div>
-          <div class="section-label" style="margin-bottom:12px;">Students</div>
-          <div class="student-answer-grid" id="student-grid"></div>
         </div>
       </div>
     </div>
@@ -314,6 +316,7 @@ async function pollOnce() {
     const prevIdx = Number(session?.current_question_idx || 0);
     const prevStatus = session?.status;
     if (json.session) session = json.session;
+    String(session?.revealed || '').split(',').filter(Boolean).forEach(i => { revealed[Number(i)] = true; });
 
     allSessionAnswers = json.answers || [];
     answers = {};
@@ -375,11 +378,15 @@ function updateControls() {
   badge.className   = `badge ${active?'badge--success':ended?'badge--muted':'badge--warning'}`;
 }
 
-function revealAnswer() {
+async function revealAnswer() {
   const idx = Number(session?.current_question_idx || 0);
   revealed[idx] = true;
   renderStudentGrid(idx);
   renderTally(idx);
+  // students only see right/wrong + explanation for questions listed here
+  const list = Object.keys(revealed).filter(k => revealed[k]).sort((a, b) => a - b).join(',');
+  session.revealed = list;
+  await sheetsPost('update', 'together_sessions', { revealed: list }, { id_field:'id', id_value:sessionId });
 }
 
 function renderQuestion(idx) {
@@ -453,7 +460,15 @@ function initWhiteboard() {
   wbCanvas.freeDrawingBrush.width = Number(document.getElementById('wb-width').value);
   wbCanvas.on('path:created', scheduleWbSave);
   wbCanvas.on('object:modified', scheduleWbSave);
+  fitWb(); window.addEventListener('resize', fitWb);
   loadWhiteboard(0);
+}
+const WB_W = 560, WB_H = 300;
+function fitWb() {
+  const w = document.getElementById('wb-host-wrap')?.clientWidth || WB_W;
+  const z = w / WB_W;
+  wbCanvas.setDimensions({ width: w, height: Math.round(WB_H * z) });
+  wbCanvas.setZoom(z);
 }
 function wbSetColor(hex) { if (wbCanvas) wbCanvas.freeDrawingBrush.color = hex; }
 function wbSetWidth(px)  { if (wbCanvas) wbCanvas.freeDrawingBrush.width = Number(px); }

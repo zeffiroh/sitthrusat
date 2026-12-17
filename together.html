@@ -51,7 +51,8 @@
 
     .wb-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:#fff; margin-top:14px; }
     .wb-label { font-size:11px; color:var(--ink-4); padding:8px 10px; background:var(--paper-2); border-bottom:1px solid var(--border); }
-    #wb-view-canvas { pointer-events:none; display:block; } 
+    #wb-view-canvas { pointer-events:none; display:block; }
+    .q-choice--picked { border-color: var(--ink); background: var(--paper-3); } 
     
     .recap-score { font-size: 44px; font-weight: 500; letter-spacing: -.03em; }
     @keyframes popIn { from { opacity:0; transform: scale(.9) translateY(6px); } to { opacity:1; transform: scale(1) translateY(0); } }
@@ -168,6 +169,7 @@ async function pollOnce() {
 
     const prevStatus = session?.status;
     const prevIdx    = Number(session?.current_question_idx || 0);
+    const prevRevealed = String(session?.revealed || '');
     session = json.session;
 
     allSessionAnswers = json.answers || [];
@@ -179,7 +181,8 @@ async function pollOnce() {
     });
 
     if (session.status === 'completed') { showEnded(); return; }
-    if (session.status !== prevStatus || Number(session.current_question_idx) !== prevIdx) {
+    if (session.status !== prevStatus || Number(session.current_question_idx) !== prevIdx
+        || String(session.revealed || '') !== prevRevealed) {
       onSessionUpdate();
     } else {
       renderCohortDots(Number(session.current_question_idx));
@@ -196,10 +199,20 @@ function pollWhiteboard(row) {
   wrap.style.display = '';
   if (row.updated_at === wbLastUpdatedAt) return;
   wbLastUpdatedAt = row.updated_at;
-  if (!wbCanvas) wbCanvas = new fabric.Canvas('wb-view-canvas', { selection:false });
-  wbCanvas.loadFromJSON(row.scene_json, () => wbCanvas.renderAll());
+  if (!wbCanvas) {
+    wbCanvas = new fabric.StaticCanvas('wb-view-canvas');
+    fitViewWb(); window.addEventListener('resize', fitViewWb);
+  }
+  wbCanvas.loadFromJSON(row.scene_json, () => { fitViewWb(); wbCanvas.renderAll(); });
 }
 let wbCanvas = null;
+// tutor draws on a 560x300 board; scale it to the width available here
+function fitViewWb() {
+  const w = document.getElementById('wb-wrap')?.clientWidth || 560;
+  const z = w / 560;
+  wbCanvas.setDimensions({ width: w, height: Math.round(300 * z) });
+  wbCanvas.setZoom(z);
+}
 
 function onSessionUpdate() {
   if (!session) return;
@@ -245,6 +258,8 @@ function renderQuestion(idx) {
 
   document.getElementById('q-counter').textContent = `${idx+1}/${questions.length}`;
   const answered = answers[idx] !== undefined;
+  // right/wrong and the explanation stay hidden until the tutor clicks Reveal
+  const shown = answered && String(session?.revealed || '').split(',').includes(String(idx));
   const choices  = parseChoices(q);
   const isGrid   = isGridQuestion(q);
   const correctKey = String(q.answer || '').trim().toUpperCase();
@@ -260,10 +275,10 @@ function renderQuestion(idx) {
     : `<div class="q-choices">
         ${choices.map(c => {
           let cls = '';
-          if (answered) {
+          if (shown) {
             if (c.key === correctKey) cls = 'q-choice--reveal';
             if (c.key === answers[idx].chosen) cls = answers[idx].correct ? 'q-choice--correct' : 'q-choice--wrong';
-          }
+          } else if (answered && c.key === answers[idx].chosen) cls = 'q-choice--picked';
           return `<button class="q-choice ${cls}" data-key="${c.key}" ${answered?'disabled':''} onclick="submitAnswer(${idx},'${c.key}')">
             <span class="q-choice__key">${c.key}</span>
             <span>${c.text}</span>
@@ -277,7 +292,9 @@ function renderQuestion(idx) {
       ${stimulusHTML(q)}
       <p class="q-stem">${q.question}</p>
       ${answerHTML}
-      ${answered ? `
+      ${answered && !shown ? `
+        <div class="text-sm text-muted" style="margin-top:16px;"><i class="ti ti-lock"></i> Answer locked in. Your tutor will reveal the answer.</div>` : ''}
+      ${shown ? `
         <div class="q-feedback q-feedback--${answers[idx].correct?'correct':'wrong'}" style="margin-top:16px;">
           <strong>${answers[idx].correct?'✓ Correct':'✗ Incorrect'}</strong>
           ${q.explanation?`<p style="margin-top:5px;font-size:12px;">${q.explanation}</p>`:''}
