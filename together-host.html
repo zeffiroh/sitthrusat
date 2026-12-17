@@ -17,9 +17,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SitThruSAT">
   <style>
-    .host-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 24px; margin-top: 28px; align-items: start; }
-    .host-wb-pane { position: sticky; top: 16px; }
-    @media (max-width: 1000px) { .host-layout { grid-template-columns: 1fr; } .host-wb-pane { position: static; } }
+    /* question + whiteboard (what students see) | tutor dashboard: controls, tally, students */
+    .host-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 20px; margin-top: 20px; align-items: start; }
+    .host-dash-pane { position: sticky; top: 12px; }
+    @media (max-width: 720px) { .host-layout { grid-template-columns: 1fr; } .host-dash-pane { position: static; } }
+    main.page-body > .container { max-width: none; }
     .host-bar {
       display: flex; align-items:center; gap:12px; padding:14px 18px;
       background:var(--ink); color:var(--paper); border-radius:var(--r-lg);
@@ -126,27 +128,12 @@
       </div>
 
       <div class="host-layout">
-                <div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
-            <button class="btn btn--primary" id="btn-start"  onclick="control('start')"><i class="ti ti-player-play"></i> Start</button>
-            <button class="btn btn--outline" id="btn-prev"   onclick="control('prev')"  disabled><i class="ti ti-arrow-left"></i> Prev</button>
-            <button class="btn btn--outline" id="btn-next"   onclick="control('next')"  disabled>Next <i class="ti ti-arrow-right"></i></button>
-            <button class="btn btn--outline" onclick="revealAnswer()" id="btn-reveal" disabled><i class="ti ti-eye"></i> Reveal</button>
-            <button class="btn btn--danger"  onclick="control('end')"  id="btn-end"   disabled><i class="ti ti-player-stop"></i> End</button>
-          </div>
-
+        <div class="host-q-pane">
                     <div class="section-label" style="margin-bottom:10px;">Current question <span id="q-idx-label" style="font-weight:400;color:var(--ink-4);"></span></div>
           <div class="q-preview" id="q-preview">—</div>
 
-                    <div class="section-label" style="margin-bottom:10px;margin-top:20px;">Responses</div>
-          <div class="answer-tally" id="answer-tally"></div>
-          <div style="font-size:11px;color:var(--ink-4);margin-top:8px;" id="answer-count"></div>
 
-          <div class="section-label" style="margin-bottom:12px;margin-top:20px;">Students</div>
-          <div class="student-answer-grid" id="student-grid"></div>
-        </div>
-
-        <div class="host-wb-pane">
+          <div style="margin-top:20px;"></div>
                     <div class="section-label" style="margin-bottom:10px;">Whiteboard <span style="font-weight:400;color:var(--ink-4);">— students see this live under the question</span></div>
           <div class="wb-wrap" id="wb-host-wrap">
             <div class="wb-toolbar">
@@ -159,6 +146,23 @@
             <canvas id="wb-canvas" width="560" height="300"></canvas>
           </div>
 
+        </div>
+
+        <div class="host-dash-pane">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
+            <button class="btn btn--primary" id="btn-start"  onclick="control('start')"><i class="ti ti-player-play"></i> Start</button>
+            <button class="btn btn--outline" id="btn-prev"   onclick="control('prev')"  disabled><i class="ti ti-arrow-left"></i> Prev</button>
+            <button class="btn btn--outline" id="btn-next"   onclick="control('next')"  disabled>Next <i class="ti ti-arrow-right"></i></button>
+            <button class="btn btn--outline" onclick="revealAnswer()" id="btn-reveal" disabled><i class="ti ti-eye"></i> Reveal</button>
+            <button class="btn btn--danger"  onclick="control('end')"  id="btn-end"   disabled><i class="ti ti-player-stop"></i> End</button>
+          </div>
+
+                    <div class="section-label" style="margin-bottom:10px;">Responses</div>
+          <div class="answer-tally" id="answer-tally"></div>
+          <div style="font-size:11px;color:var(--ink-4);margin-top:8px;" id="answer-count"></div>
+
+          <div class="section-label" style="margin-bottom:12px;margin-top:20px;">Students</div>
+          <div class="student-answer-grid" id="student-grid"></div>
         </div>
       </div>
     </div>
