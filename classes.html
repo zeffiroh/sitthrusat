@@ -282,7 +282,10 @@ async function loadOpenSessions() {
   try {
     const j = await (await fetch(`${url}?sheet=together_sessions`)).json();
     const next = {};
-    (j.rows || []).forEach(t => { if (t.class_id && (t.status === 'waiting' || t.status === 'live')) next[t.class_id] = t.id; });
+    (j.rows || []).forEach(t => {
+      if (!t.class_id || !['waiting', 'active', 'live'].includes(t.status)) return;
+      if (!next[t.class_id] || t.id > next[t.class_id]) next[t.class_id] = t.id;   // newest open session wins
+    });
     const changed = JSON.stringify(next) !== JSON.stringify(OPEN_SESSIONS);
     OPEN_SESSIONS = next;
     return changed;
