@@ -335,8 +335,14 @@ function selectQuestions(opts = {}) {
   if (opts.difficulties?.length) pool = pool.filter(q => opts.difficulties.includes(q.difficulty));
   if (opts.ids?.length) pool = pool.filter(q => opts.ids.includes(q.id));
   if (opts.exclude_ids?.length) pool = pool.filter(q => !opts.exclude_ids.includes(q.id));
-  const seed = opts.seed ?? Math.random() * 1e9;
-  pool = seededShuffle(pool, seed);
+  // a fixed list of ids (a tutor's quiz) keeps its own order, so the tutor and every student see the
+  // same question N; everything else is shuffled
+  if (opts.ids?.length && opts.seed == null) {
+    const pos = new Map(opts.ids.map((id, i) => [id, i]));
+    pool.sort((x, y) => pos.get(x.id) - pos.get(y.id));
+  } else {
+    pool = seededShuffle(pool, opts.seed ?? Math.random() * 1e9);
+  }
 
   if (opts.count && opts.gridRatio != null) {
     const grid = pool.filter(q => q.type === 'grid');
