@@ -1,162 +1,179 @@
-## Circles — arcs, sectors, and chord theorems
+---
+title: Circles: arcs, sectors, angles and equations
+date: 2026-08-06
+category: Geometry
+tags: geometry,circles
+summary: The parts of a circle, arc length and sector area as fractions of the whole circle, tangent lines, inscribed and central angles, and the equation of a circle in the coordinate plane.
+---
+## What you will learn
 
-Circle questions feel complex but almost always reduce to one of five formulas. The SAT tests arc length, sector area, tangent lines, inscribed angles, and chord intersections.
+- name the parts of a circle and use the circumference and area formulas
+- find arc length and sector area as a fraction of the whole circle
+- use the tangent and inscribed-angle facts
+- read the center and radius from a circle's equation, including by completing the square
 
 ---
 
-### The core circle formulas
+### 1. Parts of a circle
+
+:::figure circle-parts.svg | The radius goes from the center O to the circle. A chord joins two points on the circle. A tangent touches the circle at one point, at a right angle to the radius. A sector is a slice; its curved edge is an arc.
+:::
 
 :::formula
-For a circle with radius r:
-Area: A = πr²
-Circumference: C = 2πr
-
-For a sector with central angle θ (in degrees):
-Arc length = (θ/360) · 2πr
-Sector area = (θ/360) · πr²
+circumference C = 2πr
+area A = πr²
+diameter = 2r
 :::
 
-:::callout
-The arc length and sector area formulas are just a fraction of the full circumference or area. The fraction is always θ/360 (degrees) or θ/(2π) (radians).
-:::
-
-:::example
-**Question:** A circle has radius 9. An arc subtends a central angle of 80°. What is the arc length?
-
-**Step 1:** Arc length = (80/360) · 2π(9)
-= (2/9) · 18π
-= 4π
-:::
-
-:::answer
-Arc length = 4π
+:::check
+Q: A circle has circumference 14π. What is its area?
+A: 49π. 2πr = 14π gives r = 7, and the area is π(7²).
 :::
 
 ---
 
-### Tangent lines
+### 2. Arcs and sectors are fractions of the circle
 
-A tangent to a circle is perpendicular to the radius at the point of tangency. This creates right triangles you can solve.
+A central angle of θ° takes θ/360 of the whole circle. So an arc is that fraction of the circumference, and a sector is that fraction of the area.
 
 :::formula
-Two tangent segments from the same external point are equal in length.
-
-If two tangents from point P touch the circle at A and B:
-PA = PB
+arc length = (θ / 360) × 2πr
+sector area = (θ / 360) × πr²
 :::
 
 :::example
-**Question:** From external point P, two tangents touch a circle at A and B. PA = 3x − 2 and PB = x + 8. What is the length of each tangent?
+**Question:** In a circle of radius 6, find the length of an arc with central angle 120°, and the area of that sector.
 
-**Step 1:** PA = PB (tangents from same external point are equal).
-3x − 2 = x + 8
-2x = 10
-x = 5
+**Step 1:** Fraction of the circle: 120/360 = 1/3.
 
-**Step 2:** Length = 3(5) − 2 = 13.
+**Step 2:** Arc length = (1/3)(2π · 6) = 4π.
+
+**Step 3:** Sector area = (1/3)(π · 36) = 12π.
 :::
 
 :::answer
-Each tangent has length 13.
+Arc 4π, sector 12π
+:::
+
+If the question gives angles in radians, the fraction is θ / 2π, and arc length becomes simply **s = rθ**.
+
+:::check
+Q: A sector of a circle with radius 10 has area 25π. What is its central angle?
+A: 90°. The full area is 100π, so the sector is 1/4 of the circle, and 1/4 of 360° is 90°.
 :::
 
 ---
 
-### Inscribed angles
+### 3. Tangents
 
-An inscribed angle is formed by two chords that share an endpoint on the circle. Its measure is always half the central angle that intercepts the same arc.
+A tangent line meets the circle at exactly one point and is **perpendicular to the radius** at that point. That right angle often turns a circle problem into a Pythagorean one.
+
+Also, two tangent segments drawn from the same outside point to a circle are **equal in length**.
+
+:::example
+**Question:** Tangents from point P touch the circle at A and B. PA = 2x + 3 and PB = 5x − 9. Find PA.
+
+**Step 1:** Tangent segments from one point are equal: 2x + 3 = 5x − 9.
+
+**Step 2:** 12 = 3x, so x = 4.
+
+**Step 3:** PA = 2(4) + 3 = 11.
+:::
+
+:::answer
+PA = 11
+:::
+
+:::check
+Q: A tangent from point P touches a circle of radius 5 at T. The distance from P to the center is 13. How long is PT?
+A: 12. The radius is perpendicular to the tangent, so 5² + PT² = 13².
+:::
+
+---
+
+### 4. Inscribed and central angles
+
+A **central angle** has its vertex at the center. An **inscribed angle** has its vertex on the circle. When both open onto the same arc, the inscribed angle is half the central angle.
+
+:::figure inscribed-central.svg | Both angles stand on arc AB. The central angle is 140°, so the inscribed angle is 70°.
+:::
+
+A useful special case: an inscribed angle that stands on a diameter is always 90°, because the central angle is a straight 180°.
+
+:::check
+Q: An inscribed angle measures 35°. What is the central angle on the same arc?
+A: 70°.
+:::
+
+---
+
+### 5. Circles in the coordinate plane
 
 :::formula
-Inscribed angle = (1/2) · Central angle (same arc)
-
-Special case: An inscribed angle that intercepts a semicircle (diameter) = 90°.
+(x − h)² + (y − k)² = r²   → center (h, k), radius r
 :::
 
+:::figure circle-equation.svg | Every point on this circle is 3 units from (2, −1).
+:::
+
+Watch the signs: (y + 1)² means k = −1.
+
+Sometimes the equation is expanded, and you complete the square in both x and y to read it.
+
 :::example
-**Question:** In circle O, arc BC (not containing A) has measure 140°. What is the inscribed angle BAC?
+**Question:** Find the center and radius of x² + y² − 4x + 6y − 3 = 0.
 
-**Step 1:** The inscribed angle BAC intercepts arc BC.
+**Step 1:** Group: (x² − 4x) + (y² + 6y) = 3.
 
-**Step 2:** Inscribed angle = (1/2) · 140° = 70°.
+**Step 2:** Complete each square: (x² − 4x + 4) + (y² + 6y + 9) = 3 + 4 + 9.
+
+**Step 3:** (x − 2)² + (y + 3)² = 16.
 :::
 
 :::answer
-Angle BAC = 70°
+Center (2, −3), radius 4
+:::
+
+:::check
+Q: Does the point (5, 3) lie on the circle (x − 2)² + (y + 1)² = 25?
+A: Yes. (5 − 2)² + (3 + 1)² = 9 + 16 = 25.
 :::
 
 ---
 
-### Intersecting chords inside a circle
+### Practice
 
-:::formula
-If two chords AC and BD intersect at point P inside a circle:
-AP · PC = BP · PD
+:::check
+Q: 1. A circle has radius 5. What is the area of a sector with central angle 72°?
+A: 5π. 72/360 = 1/5, and (1/5)(25π) = 5π.
 :::
 
-:::example
-**Question:** Chords AB and CD intersect at point E inside a circle. AE = 4, EB = 9, CE = 6. What is ED?
-
-**Step 1:** AE · EB = CE · ED
-4 · 9 = 6 · ED
-36 = 6 · ED
-ED = 6
+:::check
+Q: 2. A chord 6 cm long is 4 cm from the center. What is the radius?
+A: 5 cm. The perpendicular from the center bisects the chord: 3² + 4² = r².
 :::
 
-:::answer
-ED = 6
+:::check
+Q: 3. What fraction of the circumference is an arc with central angle 90°?
+A: 1/4.
 :::
 
----
-
-### Circles in coordinate geometry
-
-The standard form of a circle is:
-
-:::formula
-(x − h)² + (y − k)² = r²
-
-Center: (h, k)
-Radius: r
-
-To identify center and radius, complete the square if the equation is not in standard form.
+:::check
+Q: 4. Triangle ABC is inscribed in a circle with AB a diameter. What is angle C?
+A: 90°. An inscribed angle on a diameter is a right angle.
 :::
 
-:::example
-**Question:** What are the center and radius of the circle x² + y² − 6x + 4y − 3 = 0?
-
-**Step 1:** Group x and y terms:
-(x² − 6x) + (y² + 4y) = 3
-
-**Step 2:** Complete the square for each:
-(x² − 6x + 9) + (y² + 4y + 4) = 3 + 9 + 4
-(x − 3)² + (y + 2)² = 16
-
-**Step 3:** Center = (3, −2), radius = 4.
-:::
-
-:::answer
-Center (3, −2), radius = 4
+:::check
+Q: 5. Find the radius of x² + y² + 8x = 9.
+A: 5. (x + 4)² + y² = 9 + 16 = 25.
 :::
 
 ---
 
-### Arc measure vs. arc length
+### Summary
 
-A common error is confusing these:
-
-- **Arc measure** is the central angle in degrees (e.g., 80°). It is a dimensionless angle, not a length.
-- **Arc length** is the actual distance along the circle in the same units as the radius.
-
-The SAT will sometimes ask for one when you might compute the other. Read carefully.
-
-:::example
-**Question:** A circle has circumference 20π. An arc has measure 54°. What is the arc length?
-
-**Step 1:** Find radius: 2πr = 20π → r = 10.
-
-**Step 2:** Arc length = (54/360) · 20π = (3/20) · 20π = 3π.
-:::
-
-:::answer
-Arc length = 3π
-:::
+- C = 2πr and A = πr².
+- Arcs and sectors are the fraction θ/360 of the circumference and the area.
+- A tangent is perpendicular to the radius; tangents from one point are equal.
+- An inscribed angle is half the central angle on the same arc.
+- (x − h)² + (y − k)² = r² has center (h, k) and radius r.

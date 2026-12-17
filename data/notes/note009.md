@@ -1,160 +1,145 @@
-## Statistics — mean, median, SD, and what the SAT actually tests
+---
+title: Mean, median, spread and outliers
+date: 2026-08-09
+category: Data Analysis
+tags: psda,statistics,data
+summary: Mean, median, mode and range, how each changes when values are added, removed, shifted or scaled, what standard deviation measures, and how outliers affect each measure.
+---
+## What you will learn
 
-Statistics questions on the SAT are not about computation. They are about *reasoning* with data. You need to know what happens to mean, median, and standard deviation when you add data, remove data, or transform data.
+- calculate mean, median, mode and range
+- predict how the mean and median change when a value is added or removed
+- say what adding a constant or multiplying by a constant does to centre and spread
+- compare standard deviations from a picture, and judge the effect of an outlier
 
 ---
 
-### Mean, median, mode, and range — definitions
+### 1. Four basic measures
 
 :::formula
-Mean: sum of all values / number of values (arithmetic average)
-Median: the middle value when data is ordered (resistant to outliers)
-Mode: the value that appears most often
-Range: maximum − minimum
+mean    = sum of values ÷ number of values
+median  = middle value when sorted (average the two middle values if the count is even)
+mode    = most frequent value
+range   = largest − smallest
 :::
-
-:::callout
-The mean is the only measure that uses every value in the calculation, which is why it's pulled by outliers. The median only depends on the ordering, so extreme values don't affect it.
-:::
-
----
-
-### What happens to the mean when you add or remove a value
 
 :::example
-**Question:** A data set of 5 numbers has mean 40. A sixth number is added and the new mean is 44. What is the sixth number?
+**Question:** Find the mean and median of 10, 12, 13, 15, 16, 18, 20, 90.
 
-**Step 1:** Original sum = 5 × 40 = 200.
+**Step 1:** Sum = 194, count = 8, so mean = 194 ÷ 8 = 24.25.
 
-**Step 2:** New sum = 6 × 44 = 264.
-
-**Step 3:** Sixth number = 264 − 200 = 64.
+**Step 2:** Already sorted; the two middle values are 15 and 16, so median = 15.5.
 :::
 
 :::answer
-The sixth number is 64.
+Mean 24.25, median 15.5
+:::
+
+:::figure mean-median-outlier.svg | The single value 90 pulls the mean up to about 24, far from most of the data. The median stays at 15.5.
+:::
+
+That picture is the main idea: **the mean is sensitive to outliers; the median is resistant.** When a data set is skewed or has an outlier, the median describes a typical value better.
+
+:::check
+Q: The value 90 is removed from the data set above. What happens to the mean and to the median?
+A: The mean drops a lot, to 104 ÷ 7 ≈ 14.9. The median moves only slightly, to 15.
 :::
 
 ---
 
-### What happens when you add a constant to every value
+### 2. Adding or removing one value
+
+Work with the **sum**, not the mean.
+
+:::example
+**Question:** Five numbers have a mean of 20. One number is removed and the mean of the rest is 18. What was removed?
+
+**Step 1:** Original sum = 5 × 20 = 100.
+
+**Step 2:** New sum = 4 × 18 = 72.
+
+**Step 3:** Removed value = 100 − 72 = 28.
+:::
+
+:::answer
+28
+:::
+
+A quick check: adding a value above the mean raises the mean; adding one below lowers it; adding one equal to the mean leaves it unchanged.
+
+:::check
+Q: A class of 10 has a mean score of 70. A new student scores 92. What is the new mean?
+A: 72. New sum = 700 + 92 = 792, and 792 ÷ 11 = 72.
+:::
+
+---
+
+### 3. Shifting and scaling every value
 
 :::formula
-If you add k to every value in a data set:
-- Mean increases by k
-- Median increases by k
-- Standard deviation is UNCHANGED (spread doesn't change)
-- Range is UNCHANGED
+add k to every value      → mean and median + k,  spread unchanged
+multiply every value by k → mean, median and spread all × k
 :::
 
-:::example
-**Question:** A class takes a test. The mean score is 68 and the standard deviation is 12. The teacher adds 10 points to every score. What are the new mean and standard deviation?
+Adding 5 to every test score slides the whole data set right; the gaps between scores do not change, so the range and standard deviation stay the same.
 
-New mean = 68 + 10 = 78.
-Standard deviation stays at 12 (adding a constant shifts all values equally, spread unchanged).
-:::
-
-:::answer
-New mean = 78. Standard deviation remains 12.
+:::check
+Q: Every value in a data set is doubled. The original standard deviation was 4. What is the new one?
+A: 8. Multiplying by 2 doubles every gap between values.
 :::
 
 ---
 
-### What happens when you multiply every value by a constant
+### 4. Standard deviation
 
-:::formula
-If you multiply every value by k:
-- Mean is multiplied by k
-- Median is multiplied by k
-- Standard deviation is multiplied by |k|
-- Range is multiplied by |k|
+Standard deviation (SD) measures how far values typically are from the mean. You will not need to compute it, only compare.
+
+:::figure sd-compare.svg | Two data sets with the same mean. The tall narrow one has a small SD; the wide one has a large SD.
+:::
+
+- Values bunched close to the mean: small SD.
+- Values spread far from the mean: large SD.
+- Removing an extreme value usually **decreases** the SD; adding a value equal to the mean also decreases it slightly.
+
+:::check
+Q: Set A is {48, 49, 50, 51, 52}. Set B is {30, 40, 50, 60, 70}. Which has the larger standard deviation?
+A: Set B. Both have mean 50, but B's values are much farther from it.
 :::
 
 ---
 
-### Standard deviation — what it actually measures
+### Practice
 
-Standard deviation measures spread: how far values typically fall from the mean. The SAT doesn't ask you to calculate SD — it asks you to compare sets or predict the effect of changes.
-
-:::callout
-Higher SD = more spread out = values are further from the mean on average.
-Lower SD = tighter cluster = values are closer to the mean.
+:::check
+Q: 1. What is the median of {3, 7, 8, 10, 15}?
+A: 8, the third of five sorted values.
 :::
 
-:::example
-**Question:** Data set A: {48, 49, 50, 51, 52}. Data set B: {10, 30, 50, 70, 90}. Both have mean 50. Which has larger standard deviation?
-
-Set A values cluster tightly around 50 (max distance = 2).
-Set B values spread widely (max distance = 40).
-
-Set B has larger standard deviation.
+:::check
+Q: 2. Which measure is most affected by an extreme outlier: mean, median, mode, or interquartile range?
+A: The mean.
 :::
 
-:::answer
-Set B has larger standard deviation.
+:::check
+Q: 3. Scores 60, 70, 80, 90, 100 each get 5 bonus points. How does the mean change? How does the range change?
+A: The mean rises by 5. The range stays 40.
 :::
 
----
-
-### Outliers and their effect
-
-:::example
-**Question:** Data: {3, 5, 7, 8, 9, 100}. Removing the outlier 100 will have what effect?
-
-**Mean:** Original mean = (3+5+7+8+9+100)/6 = 132/6 = 22. New mean = (3+5+7+8+9)/5 = 32/5 = 6.4. Mean drops dramatically.
-
-**Median:** Original: middle values are 7 and 8, median = 7.5. New median = 7. Barely changes.
-
-**SD:** Variance is dominated by the outlier. Removing it decreases SD sharply.
+:::check
+Q: 4. The mean of 4 numbers is 15. A fifth number makes the mean 17. What is it?
+A: 25. 5 × 17 − 4 × 15 = 85 − 60.
 :::
 
-:::answer
-Removing the outlier decreases the mean substantially and decreases SD substantially. The median changes only slightly.
+:::check
+Q: 5. A data set has mean 40 and median 32. Is it more likely skewed right or left?
+A: Skewed right. A few large values pull the mean above the median.
 :::
 
 ---
 
-### Percentiles and z-scores
+### Summary
 
-The SAT occasionally tests these concepts.
-
-:::formula
-Percentile: the value below which a given percent of the data falls.
-If a score is in the 80th percentile, 80% of scores are below it.
-
-Z-score: how many standard deviations a value is from the mean.
-z = (value − mean) / standard deviation
-:::
-
-:::example
-**Question:** Test scores have mean 70 and SD 8. Priya's score is 86. How many standard deviations above the mean is her score?
-
-z = (86 − 70) / 8 = 16/8 = 2
-
-Priya's score is 2 standard deviations above the mean.
-:::
-
-:::answer
-z = 2 (2 standard deviations above the mean)
-:::
-
----
-
-### Sampling — what the SAT tests
-
-The SAT includes questions about what you can and cannot conclude from a study.
-
-Key rules:
-1. A **random sample** allows you to generalize to the population the sample was drawn from.
-2. A **randomized experiment** (with random assignment to treatment) allows you to conclude causation.
-3. An **observational study** can only establish association, not causation.
-
-:::example
-**Question:** A researcher surveys 500 randomly selected students from a university and finds 60% prefer online classes. Which conclusion is valid?
-
-**Valid:** "It is likely that approximately 60% of students at this university prefer online classes."
-
-**Not valid:** "Preferring online classes causes better academic performance" (causation not established).
-
-**Not valid:** "60% of all university students worldwide prefer online classes" (sample is from one university only).
-:::
+- Mean uses every value and is pulled by outliers; median is resistant.
+- For added or removed values, work with sums: sum = mean × count.
+- Adding a constant shifts centre only; multiplying scales centre and spread.
+- Standard deviation is the typical distance from the mean: tight data, small SD.

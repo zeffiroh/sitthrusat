@@ -280,6 +280,7 @@
 <script src="app/shared.js"></script>
 <script>
 initNav('');
+if (!Auth.isTutor()) window.location.href = 'tutor-login.html';
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -318,7 +319,7 @@ function generateYtMeta({ title, topic, date, type }) {
   const heading = title || topic || 'SAT Math Class';
   const yt_title = `SAT Math — ${heading} | SitThruSAT ${typeLabel}${date ? ' — ' + date : ''}`.slice(0, 100);
   const yt_description = [
-    `${heading} — SAT Math ${typeLabel} recording from SitThruSAT, GIDE.AI's SAT prep cohort.`,
+    `${heading} — SAT Math ${typeLabel} recording from SitThruSAT, Aayat University's SAT Math course.`,
     topic ? `Topic covered: ${topic}` : '',
     date ? `Class date: ${date}` : '',
     '',
@@ -734,7 +735,7 @@ async function approveBooking(id, kind, studentCode, classId, classType, slot, c
     const newId = 'CLS' + Date.now().toString().slice(-6);
 
     await sheetsPost('insert', 'classes', {
-      id: newId, tutor_email: 'tutor@sitthrusat.com', student_codes: studentCode,
+      id: newId, tutor_email: (Auth.get()?.email || ''), student_codes: studentCode,
       title: classTitle, date, start_time: time, end_time, meet_link: '',
       recording_yt_id: '', status: 'scheduled', type: classType, cost: price, topic: classTitle,
       lecture_index: '', yt_title: meta.yt_title, yt_description: meta.yt_description,
@@ -1082,7 +1083,7 @@ async function confirmSlot(date, time) {
 
   const data = {
     id: 'CLS' + Date.now().toString().slice(-6),
-    tutor_email: 'tutor@sitthrusat.com',
+    tutor_email: (Auth.get()?.email || ''),
     student_codes, title: topic || 'SAT Math Class',
     date, start_time: time, end_time, meet_link: meet,
     recording_yt_id: '', status: 'scheduled', type, cost: costMap[type] || 0, topic,
@@ -1324,7 +1325,7 @@ function createSlot() {
 
   const data = {
     id: 'CLS' + Date.now().toString().slice(-6),
-    tutor_email: 'tutor@sitthrusat.com',
+    tutor_email: (Auth.get()?.email || ''),
     student_codes: type === 'one_on_one'
       ? students.join(',')
       : (students.length ? students.join(',') : ALL_STUDENTS.map(s => s.code || s.student_code).join(',')),

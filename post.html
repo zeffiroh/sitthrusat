@@ -51,7 +51,15 @@
 
     
     .post-body code { font-family: var(--font-mono); background: var(--paper-3); padding: 2px 7px; border-radius: 4px; font-size: 12px; color: var(--ink); }
-    .post-body .formula { font-family: var(--font-mono); background: var(--paper-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 16px; margin: 12px 0; font-size: 13px; color: var(--ink); overflow-x: auto; }
+    .post-body figure.note-fig { margin: 22px 0; text-align: center; }
+    .post-body figure.note-fig img { max-width: 100%; width: 420px; background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px; }
+    .post-body figure.note-fig figcaption { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+    .post-body details.check { border: 1px dashed var(--border); border-radius: var(--r-md); padding: 12px 16px; margin: 16px 0; font-size: 13px; }
+    .post-body details.check summary { cursor: pointer; font-weight: 500; list-style: none; }
+    .post-body details.check summary::before { content: 'Check yourself · '; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); }
+    .post-body details.check[open] summary { margin-bottom: 8px; }
+    .post-body details.check .check-a { color: var(--green); }
+    .post-body .formula { white-space: pre-wrap; font-family: var(--font-mono); background: var(--paper-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 16px; margin: 12px 0; font-size: 13px; color: var(--ink); overflow-x: auto; }
 
     .post-nav { border-top: 1px solid var(--border); margin-top: 60px; padding-top: 24px; display: flex; justify-content: space-between; }
     .post-nav a { font-size: 13px; color: var(--ink-3); }
@@ -121,6 +129,7 @@ async function load() {
 }
 
 function renderMarkdown(md) {
+  md = md.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');   // front matter (Pages CMS)
   let html = md
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/^## (.+)$/gm,'<h2>$1</h2>')
@@ -135,13 +144,15 @@ function renderMarkdown(md) {
     .replace(/:::warn\n([\s\S]*?):::/g, (_,body)=>`<div class="callout-warn">${body.trim()}</div>`)
     .replace(/:::formula\n([\s\S]*?):::/g, (_,body)=>`<div class="formula">${body.trim().replace(/\n/g,'<br>')}</div>`)
     .replace(/:::answer\n([\s\S]*?):::/g, (_,body)=>`<div class="answer">✓ ${body.trim()}</div>`)
+    .replace(/:::figure ([\w.-]+\.svg)(?: \| (.+))?\n:::/g, (_,file,cap)=>`<figure class="note-fig"><img src="data/notes/figures/${file}" alt="${cap||''}" loading="lazy">${cap?`<figcaption>${cap}</figcaption>`:''}</figure>`)
+    .replace(/:::check\nQ: ([\s\S]*?)\nA: ([\s\S]*?)\n:::/g, (_,q,ans)=>`<details class="check"><summary>${q.trim()}</summary><div class="check-a">${ans.trim().replace(/\n/g,'<br>')}</div></details>`)
     .replace(/^- (.+)$/gm,'<li>$1</li>')
     .replace(/(<li>.*<\/li>\n?)+/g,'<ul>$&</ul>')
     .replace(/^\d+\. (.+)$/gm,'<li>$1</li>')
     .replace(/\n\n/g,'</p><p>')
-    .replace(/^(?!<[hul|]|<hr|<div)/gm,'');
+    .replace(/^(?!<[hul|]|<hr|<div|<figure|<details)/gm,'');
 
-  return `<p>${html}</p>`.replace(/<p><\/p>/g,'').replace(/<p>(<[hud])/g,'$1').replace(/(<\/h[234]>)<\/p>/g,'$1');
+  return `<p>${html}</p>`.replace(/<p><\/p>/g,'').replace(/<p>(<[hudf])/g,'$1').replace(/(<\/h[234]>)<\/p>/g,'$1');
 }
 
 load();

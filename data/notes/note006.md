@@ -1,187 +1,185 @@
-## Quadratics — from factoring to vertex form
+---
+title: Quadratics: factoring, the formula and vertex form
+date: 2026-07-31
+category: Advanced Math
+tags: advanced_math,quadratics
+summary: The three forms of a quadratic and what each one shows, factoring, the quadratic formula, completing the square, and using the discriminant to count solutions.
+---
+## What you will learn
 
-Quadratics appear on every SAT exam, and they show up across multiple question types: finding roots, identifying vertex form, solving by completing the square, interpreting the graph. Here is the complete method, from easy to hard.
+- read zeros, vertex and y-intercept from the right form of a quadratic
+- solve by factoring, and by the quadratic formula when factoring fails
+- complete the square to reach vertex form
+- use the discriminant to say how many real solutions there are
 
 ---
 
-### The three forms of a quadratic
+### 1. One parabola, three forms
+
+Every quadratic graphs as a parabola. The same parabola can be written three ways, and each way puts a different feature in plain sight.
+
+:::figure parabola-parts.svg | y = x² − 4x + 3 crosses the x-axis at 1 and 3, has its vertex at (2, −1) on the axis of symmetry x = 2, and crosses the y-axis at 3.
+:::
 
 :::formula
-Standard form:  y = ax² + bx + c
-Factored form:  y = a(x − r₁)(x − r₂)   [r₁, r₂ are roots]
-Vertex form:    y = a(x − h)² + k         [vertex is (h, k)]
+standard   y = ax² + bx + c       → y-intercept c
+factored   y = a(x − p)(x − q)    → zeros p and q
+vertex     y = a(x − h)² + k      → vertex (h, k)
 :::
 
-The SAT moves between these forms frequently. You need to convert fluently in both directions.
+For the parabola above: x² − 4x + 3 = (x − 1)(x − 3) = (x − 2)² − 1. All three describe the same curve.
 
----
+The sign of a tells you which way it opens: a > 0 opens up (a minimum), a < 0 opens down (a maximum).
 
-### Factoring — when it works
-
-Factoring works when the roots are rational. Look for two numbers that multiply to c and add to b (when a = 1).
-
-:::example
-**Question:** Factor x² − 7x + 12.
-
-**Step 1:** Need two numbers that multiply to +12 and add to −7.
-
-**Step 2:** Try: −3 and −4. Product: (−3)(−4) = 12. Sum: −3 + (−4) = −7. ✓
-
-**Step 3:** x² − 7x + 12 = (x − 3)(x − 4)
-
-**Roots:** x = 3 or x = 4
-:::
-
-:::answer
-(x − 3)(x − 4) = 0; roots are x = 3, x = 4
-:::
-
-:::example
-**Question:** Factor 2x² + 5x − 3.
-
-**Step 1:** Since a ≠ 1, use the AC method. Multiply a·c = 2·(−3) = −6.
-
-**Step 2:** Find two numbers that multiply to −6 and add to +5: 6 and −1.
-
-**Step 3:** Rewrite the middle term:
-2x² + 6x − x − 3
-= 2x(x + 3) − 1(x + 3)
-= (2x − 1)(x + 3)
-
-**Roots:** x = 1/2 or x = −3
-:::
-
-:::answer
-(2x − 1)(x + 3); roots x = 1/2 and x = −3
+:::check
+Q: y = −2(x + 1)² + 7. What is the vertex, and is it a maximum or a minimum?
+A: Vertex (−1, 7). Note the sign: x + 1 = x − (−1), so h = −1. Since a = −2 < 0, the parabola opens down and the vertex is a maximum.
 :::
 
 ---
 
-### The quadratic formula — use when factoring fails
+### 2. Solving by factoring
+
+If a product is zero, one of the factors must be zero. So once a quadratic is factored, its solutions are immediate.
+
+To factor x² + bx + c, look for two numbers that **multiply to c** and **add to b**.
+
+:::example
+**Question:** Solve x² − 9x + 20 = 0.
+
+**Step 1:** Two numbers with product 20 and sum −9: −4 and −5.
+
+**Step 2:** (x − 4)(x − 5) = 0.
+
+**Step 3:** x − 4 = 0 or x − 5 = 0.
+:::
+
+:::answer
+x = 4 or x = 5
+:::
+
+:::warn
+First get zero on one side. x² − 5x = 6 must become x² − 5x − 6 = 0 before you factor: (x − 6)(x + 1) = 0.
+:::
+
+:::check
+Q: Solve x² + 2x − 15 = 0.
+A: (x + 5)(x − 3) = 0, so x = −5 or x = 3. Check the pair: (+5)(−3) = −15 and 5 + (−3) = 2.
+:::
+
+---
+
+### 3. The quadratic formula
+
+When no whole-number pair works, use the formula. It always works.
 
 :::formula
-For ax² + bx + c = 0:
-
-x = (−b ± √(b² − 4ac)) / 2a
-
-The discriminant D = b² − 4ac tells you:
-- D > 0: two real roots
-- D = 0: one real root (repeated)
-- D < 0: no real roots (complex)
+x = ( −b ± √(b² − 4ac) ) / 2a
 :::
 
 :::example
-**Question:** Solve x² + 4x + 1 = 0.
+**Question:** Solve 2x² − 4x − 3 = 0.
 
-**Step 1:** a = 1, b = 4, c = 1.
+**Step 1:** a = 2, b = −4, c = −3.
 
-**Step 2:** x = (−4 ± √(16 − 4)) / 2 = (−4 ± √12) / 2 = (−4 ± 2√3) / 2 = −2 ± √3
+**Step 2:** b² − 4ac = 16 + 24 = 40, and √40 = 2√10.
 
-**Step 3:** Two roots: x = −2 + √3 ≈ −0.27 and x = −2 − √3 ≈ −3.73
+**Step 3:** x = (4 ± 2√10) / 4 = (2 ± √10) / 2.
 :::
 
 :::answer
-x = −2 ± √3
+x = (2 + √10)/2 or x = (2 − √10)/2
 :::
 
 ---
 
-### Completing the square — how to reach vertex form
+### 4. Completing the square
 
-This is the method the SAT loves to test because it combines algebraic manipulation with interpretation.
-
-:::formula
-To convert y = x² + bx + c to vertex form:
-
-Step 1: Group: y = (x² + bx) + c
-Step 2: Add and subtract (b/2)²:
-        y = (x² + bx + (b/2)²) − (b/2)² + c
-Step 3: Factor the perfect square:
-        y = (x + b/2)² + (c − (b/2)²)
-:::
+Vertex form comes from building a perfect square. Take half of b, square it, add it and subtract it.
 
 :::example
-**Question:** Write y = x² − 8x + 3 in vertex form.
+**Question:** Write y = x² + 6x + 2 in vertex form.
 
-**Step 1:** Group x terms: y = (x² − 8x) + 3
+**Step 1:** Half of 6 is 3, and 3² = 9.
 
-**Step 2:** Half of −8 is −4. (−4)² = 16. Add and subtract 16:
-y = (x² − 8x + 16) − 16 + 3
-y = (x − 4)² − 13
+**Step 2:** y = (x² + 6x + 9) − 9 + 2.
 
-**Vertex:** (4, −13)
+**Step 3:** y = (x + 3)² − 7.
 :::
 
 :::answer
-y = (x − 4)² − 13; vertex at (4, −13)
+Vertex (−3, −7)
+:::
+
+Shortcut for the vertex alone: the x-coordinate is **x = −b / 2a**. Substitute it to get y. For y = x² + 6x + 2: x = −6/2 = −3 and y = 9 − 18 + 2 = −7.
+
+:::check
+Q: A ball's height is h = −16t² + 64t. When does it reach its highest point, and how high is it?
+A: t = −64 / (2 · −16) = 2 seconds. h = −16(4) + 64(2) = 64 feet.
 :::
 
 ---
 
-### The vertex and axis of symmetry
+### 5. How many solutions? The discriminant
 
-:::formula
-For y = ax² + bx + c:
+The part under the square root, b² − 4ac, decides how many real solutions there are, without solving.
 
-Axis of symmetry: x = −b/(2a)
-Vertex x-coordinate: h = −b/(2a)
-Vertex y-coordinate: k = f(h) = c − b²/(4a)
+:::figure discriminant-cases.svg | Positive: the parabola crosses the x-axis twice. Zero: it just touches. Negative: it never reaches the axis.
 :::
 
 :::example
-**Question:** The graph of y = −2x² + 12x − 5 has a maximum. What is the maximum value of y?
+**Question:** For what value of k does x² − 6x + k = 0 have exactly one solution?
 
-**Step 1:** Axis of symmetry: x = −12 / (2·(−2)) = −12/(−4) = 3
+**Step 1:** One solution means b² − 4ac = 0.
 
-**Step 2:** y at x = 3: y = −2(9) + 12(3) − 5 = −18 + 36 − 5 = 13
-
-**Step 3:** Since a = −2 < 0, the parabola opens downward. Maximum = 13.
+**Step 2:** 36 − 4k = 0, so k = 9.
 :::
 
 :::answer
-Maximum value is y = 13 at x = 3.
+k = 9, and the equation becomes (x − 3)² = 0.
+:::
+
+The sum and product of the solutions can also be read straight from the coefficients: **sum = −b/a** and **product = c/a**. For x² − 5x + 6 = 0, the solutions 2 and 3 add to 5 and multiply to 6.
+
+:::check
+Q: How many real solutions does 3x² + 2x + 5 = 0 have?
+A: None. b² − 4ac = 4 − 60 = −56, which is negative.
 :::
 
 ---
 
-### Vieta's formulas — sum and product of roots
+### Practice
 
-The SAT sometimes asks for sum or product of roots without asking you to find the roots individually.
-
-:::formula
-For ax² + bx + c = 0 with roots r₁ and r₂:
-
-Sum of roots: r₁ + r₂ = −b/a
-Product of roots: r₁ · r₂ = c/a
+:::check
+Q: 1. Which is equivalent to x² − 49?
+A: (x − 7)(x + 7). It is a difference of squares.
 :::
 
-:::example
-**Question:** The equation 3x² − 7x + k = 0 has roots r₁ and r₂. If r₁ · r₂ = 4, what is k?
-
-**Step 1:** Product of roots = c/a = k/3.
-
-**Step 2:** Set equal to 4: k/3 = 4 → k = 12.
+:::check
+Q: 2. y = x² − 8x + 15. Where does the graph cross the x-axis?
+A: At x = 3 and x = 5, from (x − 3)(x − 5).
 :::
 
-:::answer
-k = 12
+:::check
+Q: 3. The parabola y = a(x − 2)² − 3 passes through (0, 5). What is a?
+A: a = 2. 5 = a(4) − 3, so 4a = 8.
+:::
+
+:::check
+Q: 4. What is the minimum value of y = x² − 10x + 31?
+A: 6. Vertex at x = 10/2 = 5, and y = 25 − 50 + 31 = 6.
+:::
+
+:::check
+Q: 5. What is the product of the solutions of 2x² − 7x − 4 = 0?
+A: −2. Product = c/a = −4/2.
 :::
 
 ---
 
-### When a quadratic has no real solutions
+### Summary
 
-The SAT tests this by asking about the discriminant or by setting up an equation that requires no real roots.
-
-:::example
-**Question:** For what values of k does x² + kx + 9 = 0 have no real solutions?
-
-**Step 1:** No real solutions when D < 0.
-D = k² − 4(1)(9) = k² − 36
-
-**Step 2:** k² − 36 < 0 → k² < 36 → −6 < k < 6.
-:::
-
-:::answer
-−6 < k < 6
-:::
+- Standard form shows the y-intercept, factored form the zeros, vertex form the vertex.
+- Factor when two whole numbers multiply to c and add to b; otherwise use the formula.
+- The vertex is at x = −b/2a.
+- b² − 4ac > 0: two solutions; = 0: one; < 0: none.

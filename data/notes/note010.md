@@ -1,177 +1,171 @@
-## Rational exponents and radical expressions
+---
+title: Exponents, roots and radicals
+date: 2026-08-12
+category: Advanced Math
+tags: advanced_math,exponents,radicals
+summary: Why x⁰ = 1 and negative exponents give fractions, the laws of exponents, rational exponents as roots, and simplifying radicals.
+---
+## What you will learn
 
-Rational exponents are one of the few topics where students have a clear mechanical procedure — but the procedure is confused often enough that a clean version is worth writing out.
+- explain zero and negative exponents, and evaluate them
+- apply the laws of exponents
+- convert between rational exponents and roots
+- simplify a radical and rationalise a denominator
 
 ---
 
-### The connection between exponents and radicals
+### 1. Zero and negative exponents
+
+Positive exponents count repeated multiplication: 2³ = 2 · 2 · 2 = 8. Moving down the list divides by 2 each time, and the pattern keeps going past 1.
+
+:::figure power-ladder.svg | Going left, each power is half the one before: 2¹ = 2, then 2⁰ = 1, then 2⁻¹ = ½ and 2⁻² = ¼.
+:::
 
 :::formula
-x^(m/n) = (x^(1/n))^m = (ⁿ√x)^m
-
-The denominator is the root. The numerator is the power.
-
-x^(1/2) = √x
-x^(1/3) = ∛x
-x^(2/3) = (∛x)²
-x^(3/4) = (⁴√x)³
+x⁰ = 1          (x ≠ 0)
+x⁻ⁿ = 1 / xⁿ
 :::
 
-:::callout
-Always take the root first before raising to the power. This keeps the numbers smaller and avoids arithmetic errors.
+A negative exponent means "one over", not "negative": 5⁻² = 1/25, which is positive.
+
+:::check
+Q: What is (1/3)⁻²?
+A: 9. A negative exponent flips the fraction: (1/3)⁻² = 3² = 9.
 :::
 
 ---
 
-### Evaluating rational exponents
+### 2. The laws of exponents
 
-:::example
-**Question:** What is 64^(2/3)?
-
-**Step 1:** Denominator is 3 → take the cube root first.
-∛64 = 4 (because 4³ = 64)
-
-**Step 2:** Numerator is 2 → square the result.
-4² = 16
-:::
-
-:::answer
-64^(2/3) = 16
-:::
-
-:::example
-**Question:** What is 81^(3/4)?
-
-**Step 1:** Fourth root of 81: ⁴√81 = 3 (because 3⁴ = 81)
-
-**Step 2:** Cube the result: 3³ = 27
-:::
-
-:::answer
-81^(3/4) = 27
-:::
-
----
-
-### Negative exponents
+These all follow from counting factors.
 
 :::formula
-x^(−n) = 1 / x^n
-
-x^(−1/2) = 1/√x
-x^(−2/3) = 1/x^(2/3)
+xᵃ · xᵇ = xᵃ⁺ᵇ        multiply: add exponents
+xᵃ / xᵇ = xᵃ⁻ᵇ        divide: subtract exponents
+(xᵃ)ᵇ = xᵃᵇ           power of a power: multiply
+(xy)ᵃ = xᵃyᵃ          applies to every factor
 :::
 
 :::example
-**Question:** Simplify 8^(−2/3).
+**Question:** Simplify (2x³)² · x⁻⁴.
 
-**Step 1:** Take the cube root of 8: ∛8 = 2
+**Step 1:** (2x³)² = 2² · x⁶ = 4x⁶.
 
-**Step 2:** Square: 2² = 4
-
-**Step 3:** Negative exponent → take reciprocal: 1/4
+**Step 2:** 4x⁶ · x⁻⁴ = 4x².
 :::
 
 :::answer
-8^(−2/3) = 1/4
+4x²
+:::
+
+:::warn
+The laws need the same base. 2³ · 3² cannot be combined into one power, and (x + y)² is not x² + y².
+:::
+
+:::check
+Q: If 3ˣ · 3⁴ = 3¹⁰, what is x?
+A: 6. Same base, so x + 4 = 10.
 :::
 
 ---
 
-### Laws of exponents — with rational exponents
+### 3. Rational exponents are roots
 
-The same rules apply as with integer exponents:
+A fraction in the exponent combines a power and a root.
+
+:::figure rational-exponent.svg | In 8^(2/3), the denominator 3 means take the cube root and the numerator 2 means square it.
+:::
 
 :::formula
-Product rule:   x^a · x^b = x^(a+b)
-Quotient rule:  x^a / x^b = x^(a−b)
-Power rule:     (x^a)^b  = x^(ab)
+x^(1/n) = ⁿ√x
+x^(m/n) = (ⁿ√x)^m = ⁿ√(x^m)
 :::
 
+Take the root first when you can; the numbers stay small.
+
 :::example
-**Question:** Simplify x^(1/2) · x^(2/3).
+**Question:** Evaluate 16^(3/4).
 
-**Step 1:** Add the exponents: 1/2 + 2/3 = 3/6 + 4/6 = 7/6.
+**Step 1:** Fourth root of 16 is 2.
 
-**Step 2:** Result: x^(7/6).
+**Step 2:** 2³ = 8.
 :::
 
 :::answer
-x^(7/6)
+8
 :::
 
-:::example
-**Question:** Simplify (x^6)^(1/3).
-
-**Step 1:** Multiply exponents: 6 · (1/3) = 2.
-
-**Step 2:** Result: x².
+:::check
+Q: Write ∛(x²) as a power of x.
+A: x^(2/3).
 :::
 
-:::answer
-x²
+:::check
+Q: Evaluate 27^(−2/3).
+A: 1/9. ∛27 = 3, squared is 9, and the negative sign gives 1/9.
 :::
 
 ---
 
-### Simplifying radical expressions
+### 4. Simplifying radicals
 
-:::formula
-√(a · b) = √a · √b   (product rule for radicals)
-√(a/b) = √a / √b     (quotient rule)
-ⁿ√(x^m) = x^(m/n)
-:::
+Pull out the largest perfect-square factor.
 
 :::example
-**Question:** Simplify √(75x³y⁴).
+**Question:** Simplify √72.
 
-**Step 1:** Factor 75: 75 = 25 · 3. √75 = √25 · √3 = 5√3.
+**Step 1:** 72 = 36 × 2, and 36 is a perfect square.
 
-**Step 2:** Factor x³: x³ = x² · x. √(x³) = x√x.
-
-**Step 3:** Factor y⁴: y⁴ = (y²)². √(y⁴) = y².
-
-**Step 4:** Combine: 5√3 · x√x · y² = 5xy²√(3x).
+**Step 2:** √72 = √36 · √2 = 6√2.
 :::
 
 :::answer
-√(75x³y⁴) = 5xy²√(3x)
+6√2
+:::
+
+Radicals add only when the part under the root matches: 3√2 + 5√2 = 8√2, but √2 + √3 stays as it is.
+
+To **rationalise** a denominator, multiply top and bottom by the root: 6/√3 = 6√3/3 = 2√3.
+
+:::check
+Q: Simplify √50 + √18.
+A: 8√2. √50 = 5√2 and √18 = 3√2.
 :::
 
 ---
 
-### Common SAT setups
+### Practice
 
-The SAT typically presents rational exponents in one of these forms:
-
-1. **Evaluate:** "What is 32^(3/5)?" → root first, then power
-2. **Simplify:** "Which expression is equivalent to x^(1/3) · x^(1/6)?" → add exponents
-3. **Rewrite:** "Which is equivalent to ∛(x²)?" → convert to x^(2/3)
-4. **Equation:** "If x^(1/2) = 7, what is x³?" → x = 49, then x³ = 49³ = 117649. Often they ask for x^(1/2) first then a power, so look for what they actually want before computing.
-
-:::example
-**Question:** If x^(1/3) = 4, what is x^(2/3)?
-
-**Shortcut:** x^(2/3) = (x^(1/3))² = 4² = 16. (No need to find x itself.)
+:::check
+Q: 1. Evaluate 4^(−1/2).
+A: 1/2. √4 = 2, and the negative exponent gives 1/2.
 :::
 
-:::answer
-x^(2/3) = 16
+:::check
+Q: 2. Simplify x⁵ · x⁻² / x.
+A: x². 5 − 2 − 1 = 2.
+:::
+
+:::check
+Q: 3. Which is equivalent to x^(3/2): √(x³) or ∛(x²)?
+A: √(x³). The denominator 2 is the root, the numerator 3 is the power.
+:::
+
+:::check
+Q: 4. If 2^(x+1) = 32, what is x?
+A: 4. 32 = 2⁵, so x + 1 = 5.
+:::
+
+:::check
+Q: 5. Simplify 10/√5.
+A: 2√5. Multiply by √5/√5: 10√5/5.
 :::
 
 ---
 
-### Rationalizing the denominator
+### Summary
 
-If a denominator contains a radical, multiply numerator and denominator by the radical to eliminate it.
-
-:::example
-**Question:** Simplify 6/√3.
-
-**Step 1:** Multiply by √3/√3:
-6/√3 · √3/√3 = 6√3/3 = 2√3
-:::
-
-:::answer
-6/√3 = 2√3
-:::
+- x⁰ = 1 and x⁻ⁿ = 1/xⁿ: a negative exponent means a reciprocal.
+- Multiply: add exponents. Divide: subtract. Power of a power: multiply. Same base only.
+- x^(m/n): the denominator is the root, the numerator is the power.
+- Simplify radicals by pulling out perfect squares; combine only like radicals.

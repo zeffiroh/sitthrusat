@@ -1,127 +1,178 @@
-## Area, surface area and volume — including the ones you must memorise
+---
+title: Area, surface area and volume
+date: 2026-08-21
+category: Geometry
+tags: geometry,area,volume
+summary: The area and volume formulas you need, what happens to area and volume when a shape is scaled, composite shapes, and multi-step volume problems.
+---
+## What you will learn
 
-Geometry on the digital SAT gives you a reference sheet, but it does not give you everything. Knowing which formulas are provided and which are not is worth several marks on its own.
+- use the area and volume formulas for common shapes and solids
+- predict how area and volume change when lengths are scaled
+- find the area of composite shapes by adding or subtracting
+- handle volume questions that hide an extra step
 
 ---
 
-### What the reference sheet gives you
+### 1. The formulas
 
-Areas of a circle, rectangle and triangle. Circumference. Volumes of a rectangular box, cylinder, sphere, cone and pyramid. The special right triangle ratios. The Pythagorean theorem.
-
-### What it does NOT give you
+The test's reference sheet lists most of these, but knowing them saves time.
 
 :::formula
-Trapezoid area:   A = ½(b₁ + b₂)h
-Parallelogram:    A = b · h
-Surface area of a cylinder:  2πr² + 2πrh
-Surface area of a sphere:    4πr²
-Arc length:  (θ/360) × 2πr
-Sector area: (θ/360) × πr²
+rectangle  A = lw          triangle  A = ½bh
+circle     A = πr²         trapezoid A = ½(b₁ + b₂)h
 :::
 
-:::callout
-Every formula in that second list has appeared on real tests. Surface area is the most common gap — the sheet gives you volumes but not surface areas.
+:::figure solids.svg | Cylinder: base area times height. Cone: one third of the matching cylinder. Sphere: four thirds π r cubed.
+:::
+
+:::formula
+rectangular box  V = lwh
+cylinder         V = πr²h
+cone             V = ⅓πr²h
+sphere           V = ⁴⁄₃πr³
+pyramid          V = ⅓ × base area × h
+:::
+
+Notice the pattern: prisms and cylinders are **base area × height**, and cones and pyramids are **one third** of that.
+
+Surface area is the total area of every face. A box has six rectangles: SA = 2(lw + lh + wh).
+
+:::example
+**Question:** A cylinder has radius 3 and height 8. Find its volume.
+
+**Step 1:** Base area = π(3²) = 9π.
+
+**Step 2:** V = 9π × 8 = 72π.
+:::
+
+:::answer
+72π
+:::
+
+:::check
+Q: A cone has radius 3 and height 4. What is its volume?
+A: 12π. ⅓ × π(9) × 4 = 12π.
 :::
 
 ---
 
-### The scaling rule that saves you calculation
+### 2. Scaling: k, k², k³
 
-When every linear dimension of a shape is multiplied by k:
+If every length of a shape is multiplied by k, then:
 
-- Lengths scale by **k**
-- Areas scale by **k²**
-- Volumes scale by **k³**
+:::figure scaling.svg | Doubling the side of a square makes four copies of the original, and doubling the edge of a cube makes eight.
+:::
+
+:::formula
+lengths × k   →   area × k²   →   volume × k³
+:::
 
 :::example
-**Question:** The radius of a sphere is tripled. By what factor does its volume increase?
+**Question:** A sphere's radius is tripled. By what factor does its volume change?
 
-**Step 1:** Volume depends on r³.
+**Step 1:** k = 3.
 
-**Step 2:** Tripling the radius multiplies the volume by 3³ = 27.
+**Step 2:** Volume scales by k³ = 27.
 :::
 
 :::answer
-27 times
+27 times larger
+:::
+
+:::check
+Q: Two similar triangles have areas 20 and 45. What is the ratio of their corresponding sides?
+A: 2 : 3. The area ratio 20 : 45 = 4 : 9 is k², so k = 2/3.
+:::
+
+---
+
+### 3. Composite shapes
+
+Split an unfamiliar shape into familiar ones. **Add** pieces that are joined; **subtract** pieces that are cut out.
+
+:::example
+**Question:** A 10 by 6 rectangle has a semicircle of diameter 6 cut out of one short side. Find the remaining area.
+
+**Step 1:** Rectangle: 10 × 6 = 60.
+
+**Step 2:** Semicircle with radius 3: ½ × π(3²) = 4.5π.
+
+**Step 3:** Remaining area = 60 − 4.5π.
+:::
+
+:::answer
+60 − 4.5π ≈ 45.9
+:::
+
+:::check
+Q: A running track is a 100 m by 60 m rectangle with a semicircle on each 60 m end. What is the area enclosed?
+A: 6,000 + 900π ≈ 8,827 m². The two semicircles make one circle of radius 30.
+:::
+
+---
+
+### 4. Volume questions with an extra step
+
+The common hidden steps are: converting units, finding a radius from a diameter, or working out how much fits.
+
+:::example
+**Question:** A cylindrical tank has diameter 4 m and height 5 m. Water flows in at 2 m³ per minute. About how long does it take to fill?
+
+**Step 1:** Radius = 2 m (not 4).
+
+**Step 2:** V = π(2²)(5) = 20π ≈ 62.8 m³.
+
+**Step 3:** Time = 62.8 ÷ 2 ≈ 31.4 minutes.
+:::
+
+:::answer
+About 31 minutes
 :::
 
 :::warn
-This is a classic trap. "Tripled" tempts you toward 3, and 9 is there for anyone who reaches for the area rule instead of the volume rule. Both will be among the choices.
+Units multiply too: 1 m = 100 cm, so 1 m³ = 100³ = 1,000,000 cm³, not 100 cm³.
+:::
+
+:::check
+Q: How many cubes with edge 2 cm fit exactly into a box 10 cm × 6 cm × 4 cm?
+A: 30. Along each edge: 5 × 3 × 2 cubes. (Or 240 ÷ 8.)
 :::
 
 ---
 
-### Composite shapes: add or subtract
+### Practice
 
-Most area questions are two familiar shapes combined. Decide whether you are adding a piece or cutting one away.
-
-:::example
-**Question:** A rectangular garden 12 m by 7 m has a semicircular pond of diameter 7 m cut out of one short side. What area remains, to the nearest square metre? Use π = 3.14.
-
-**Step 1:** Rectangle area = 12 × 7 = 84
-
-**Step 2:** Pond radius = 7 / 2 = 3.5. Semicircle area = ½ × 3.14 × 3.5² = ½ × 3.14 × 12.25 = 19.2325
-
-**Step 3:** Remaining = 84 − 19.2325 = 64.7675
+:::check
+Q: 1. A rectangle's length and width are both doubled. How does its area change?
+A: It is multiplied by 4.
 :::
 
-:::answer
-65 square metres
+:::check
+Q: 2. A trapezoid has bases 6 and 10 and height 4. Find its area.
+A: 32. ½(6 + 10)(4).
 :::
 
-:::warn
-The diameter is 7, so the radius is 3.5. Using 7 as the radius gives 76.9 for the pond — larger than a big part of the garden, which should immediately look wrong.
+:::check
+Q: 3. A sphere has volume 36π. What is its radius?
+A: 3. ⁴⁄₃πr³ = 36π gives r³ = 27.
 :::
 
----
-
-### Sectors and arcs: it is just a fraction of the circle
-
-A sector with central angle θ is θ/360 of the whole circle. Apply that fraction to whichever whole-circle quantity you need.
-
-:::example
-**Question:** A circle has radius 9. A sector has a central angle of 40°. What is the area of the sector, in terms of π?
-
-**Step 1:** Fraction of the circle: 40 / 360 = 1/9
-
-**Step 2:** Whole circle area: π(9²) = 81π
-
-**Step 3:** Sector area: (1/9)(81π) = 9π
+:::check
+Q: 4. A cube has surface area 54. What is its volume?
+A: 27. Each face is 54 ÷ 6 = 9, so the edge is 3.
 :::
 
-:::answer
-9π
-:::
-
-:::callout
-Read whether the question wants arc **length** or sector **area**. Same fraction, different base: circumference 2πr for length, area πr² for area.
+:::check
+Q: 5. A cone and a cylinder have the same radius and height. The cylinder holds 60 L. How much does the cone hold?
+A: 20 L. A cone is one third of the matching cylinder.
 :::
 
 ---
 
-### Volume questions usually hide one extra step
+### Summary
 
-The SAT rarely asks for a volume directly. It asks for a missing dimension, or a comparison, or how many small things fit inside a big one.
-
-:::example
-**Question:** A cylindrical tank has radius 5 cm and volume 550π cm³. What is its height?
-
-**Step 1:** V = πr²h, so 550π = π(25)h
-
-**Step 2:** Divide both sides by π: 550 = 25h
-
-**Step 3:** h = 22
-:::
-
-:::answer
-22 cm
-:::
-
----
-
-### Four checks before you answer
-
-1. Is the formula you need actually on the reference sheet, or is it one of the memorised ones?
-2. Were you given a radius or a **diameter**?
-3. If a dimension was scaled, did you use k, k², or k³?
-4. Do the units match — and if the question asks for cm³ but gave you one length in metres, did you convert first?
+- Prisms and cylinders: base area × height. Cones and pyramids: one third of that.
+- Scale lengths by k: area changes by k², volume by k³.
+- Break composite shapes into pieces; add joined pieces and subtract removed ones.
+- Check radius versus diameter, and convert units before multiplying.

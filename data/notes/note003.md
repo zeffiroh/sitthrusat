@@ -1,159 +1,117 @@
-## The 5 question types that decide your SAT Math score
+---
+title: How SAT Math is built: modules, domains and pacing
+date: 2026-07-22
+category: Strategy
+tags: strategy,question-types,pacing
+summary: How the two adaptive modules work, how many questions come from each of the four content domains, the two question formats, and a pacing plan.
+---
+## What you will learn
 
-The SAT Math section has 44 questions. About 15 of them account for the majority of score movement between 600 and 800. Focus on these first if prep time is limited.
+- explain how the two adaptive modules work
+- name the four content domains and roughly how many questions each contributes
+- tell multiple-choice questions from student-produced responses
+- plan your time across a module
 
 ---
 
-### How the SAT Math is structured
+### 1. Two adaptive modules
 
-Both modules together have 44 questions and 70 minutes (35 per module). The distribution is roughly:
+The Math section has **44 questions** in **two modules**. Each module has 22 questions and 35 minutes. You can move back and forth within a module, but not return to Module 1 once it ends.
 
-- Algebra: ~13 questions
-- Advanced Math: ~13 questions  
-- Problem Solving and Data Analysis: ~9 questions
-- Geometry and Trigonometry: ~9 questions
+:::figure test-structure.svg | Your Module 1 performance decides whether Module 2 is harder or easier. Only the harder Module 2 keeps the top of the score range open.
+:::
 
-Module 1 is balanced across difficulties. Module 2 is adaptive — harder if you did well in Module 1, easier if you didn't. The hardest questions in Module 2 are almost exclusively from the five types below.
+Each module mixes easier and harder questions. Because Module 1 decides which Module 2 you see, careful accuracy in Module 1 matters more than speed.
+
+:::check
+Q: Why is it a poor plan to rush Module 1 to save time for Module 2?
+A: Each module has its own timer, so time saved in Module 1 does not carry over, and mistakes there can route you to the easier Module 2 with a lower score ceiling.
+:::
 
 ---
 
-### Type 1: Systems of equations — especially the "infinite solutions" case
+### 2. The four domains
 
-A standard system is straightforward. The tricky version asks when a system has *no solution* or *infinitely many solutions*. This appears almost every exam.
+:::figure domain-weights.svg | Algebra and Advanced Math together make up roughly two thirds of the test.
+:::
+
+- **Algebra:** linear equations and inequalities, systems, linear functions. See the linear equations and absolute value notes.
+- **Advanced Math:** quadratics, exponentials, polynomials, equivalent expressions, functions. See the quadratics, exponents, polynomials and nonlinear functions notes.
+- **Problem-Solving and Data Analysis:** ratios, percentages, units, statistics, probability, scatterplots, sampling.
+- **Geometry and Trigonometry:** area and volume, triangles, circles, right-triangle trigonometry.
+
+:::check
+Q: About what fraction of the questions come from Algebra and Advanced Math combined?
+A: Roughly two thirds: 26 to 30 of the 44.
+:::
+
+---
+
+### 3. Two question formats
+
+- **Multiple choice:** four options, one correct. About three quarters of the questions.
+- **Student-produced response (grid-in):** you type the answer. About one quarter. The grid-ins note explains the entry rules.
+
+There is no penalty for a wrong answer, so never leave a question blank.
+
+---
+
+### 4. A pacing plan
+
+35 minutes for 22 questions is about **95 seconds per question** on average. Earlier questions in a module tend to be quicker, so aim to bank time there.
 
 :::formula
-For ax + by = c and dx + ey = f:
-
-- Infinitely many solutions: ratios a/d = b/e = c/f (rows are proportional)
-- No solution: a/d = b/e but c/f ≠ (parallel lines, different intercepts)
+first pass:  answer what you can; mark anything over ~2 minutes
+second pass: return to marked questions
+last minute: make sure every question has an answer
 :::
 
 :::example
-**Question:** For what value of k does the system 2x + 4y = 8 and x + ky = 4 have infinitely many solutions?
+**Question:** After 20 minutes you have answered 14 questions of a module. Are you on pace?
 
-**Step 1:** Divide the first equation by 2: x + 2y = 4.
+**Step 1:** On-pace time for 14 questions: 14 × 95 s ≈ 22 minutes.
 
-**Step 2:** For infinite solutions, both equations must be identical.
-
-**Step 3:** Compare: x + ky = 4 must equal x + 2y = 4. So k = 2.
+**Step 2:** You used 20 minutes, slightly ahead.
 :::
 
 :::answer
-k = 2
+Yes, about 2 minutes ahead, with 15 minutes for the last 8 questions.
+:::
+
+:::check
+Q: You have spent 3 minutes on one question and still are not close. What should you do?
+A: Mark it, choose your best guess, and move on. Return to it in the second pass if time allows.
 :::
 
 ---
 
-### Type 2: Quadratic — vertex form and transformations
+### Practice
 
-These questions ask you to rewrite a quadratic, find the vertex, or interpret a transformed graph. Completing the square is the key skill.
-
-:::formula
-Standard form: y = ax² + bx + c
-Vertex form:   y = a(x − h)² + k
-Vertex: (h, k)
-Axis of symmetry: x = h = −b/(2a)
+:::check
+Q: 1. How many questions and minutes are in each Math module?
+A: 22 questions and 35 minutes.
 :::
 
-:::example
-**Question:** Which equivalent form of y = x² − 6x + 5 shows the minimum value of y as a constant?
-
-**Step 1:** Complete the square.
-
-y = x² − 6x + 9 − 9 + 5
-
-y = (x − 3)² − 4
-
-**Step 2:** The vertex form shows the minimum directly: y_min = −4 when x = 3.
+:::check
+Q: 2. Which two domains contribute the fewest questions?
+A: Problem-Solving and Data Analysis, and Geometry and Trigonometry, about 5 to 7 each.
 :::
 
-:::answer
-y = (x − 3)² − 4. Minimum value is −4.
+:::check
+Q: 3. Is a blank answer ever better than a guess?
+A: No. There is no penalty for wrong answers.
+:::
+
+:::check
+Q: 4. With 4 minutes left in a module and 5 unanswered questions, what should you do first?
+A: Put an answer on all 5, then use any time left to work on the most promising ones.
 :::
 
 ---
 
-### Type 3: Exponential models — identifying growth rate and initial value
+### Summary
 
-These questions are often disguised as real-world scenarios. They test whether you can read a model and interpret it.
-
-:::example
-**Question:** The function P(t) = 1200(0.85)^t models a population t years after 2020. What is the annual percent decrease?
-
-**Step 1:** The base is 0.85. Since 0.85 < 1, it's decay.
-
-**Step 2:** The decay factor per year is 0.85 = 1 − 0.15.
-
-**Step 3:** Annual percent decrease = 15%.
-
-**Step 4:** The initial population (at t = 0) is 1200.
-:::
-
-:::answer
-15% annual decrease; initial population 1,200
-:::
-
----
-
-### Type 4: Scatterplots — residuals and correlation
-
-Data analysis questions look easy but have a specific vocabulary. Residual, line of best fit, correlation coefficient, and causation vs. association are all tested.
-
-:::formula
-Residual = Actual value − Predicted value
-
-Positive residual: actual is ABOVE the line
-Negative residual: actual is BELOW the line
-:::
-
-:::example
-**Question:** A line of best fit predicts that a student who studies 4 hours will score 72. The student actually scores 80. What is the residual?
-
-Residual = 80 − 72 = 8 (positive — actual is above predicted)
-:::
-
-:::answer
-Residual = +8
-:::
-
-:::warn
-"Correlation does not imply causation" is tested almost every exam. Even if r = 0.95, you cannot conclude that one variable causes the other.
-:::
-
----
-
-### Type 5: Right triangle trigonometry and the unit circle
-
-SOH-CAH-TOA appears on every exam. The SAT also tests the complementary angle relationship: sin(x) = cos(90° − x).
-
-:::formula
-sin θ = opposite / hypotenuse
-cos θ = adjacent / hypotenuse
-tan θ = opposite / adjacent
-
-Complementary angles: sin(θ) = cos(90° − θ)
-:::
-
-:::example
-**Question:** In right triangle ABC with right angle at C, sin(A) = 3/5. What is cos(B)?
-
-**Step 1:** sin(A) = opposite/hypotenuse = BC/AB = 3/5
-
-**Step 2:** A and B are complementary (they sum to 90°).
-
-**Step 3:** cos(B) = cos(90° − A) = sin(A) = 3/5
-:::
-
-:::answer
-cos(B) = 3/5
-:::
-
----
-
-### How to prioritize
-
-If your target is 650+, master Types 1, 2, and 5. They appear on every exam.
-
-If your target is 700+, add Types 3 and 4. These are the Medium-Hard questions in Module 2.
-
-If you're pushing for 750+, make sure you can do all five under time pressure with zero hesitation on notation and setup.
+- 44 questions in two 35-minute modules; Module 1 decides the difficulty of Module 2.
+- Algebra and Advanced Math are about two thirds of the test.
+- About a quarter of questions are grid-ins; there is no guessing penalty.
+- Average about 95 seconds per question; mark long questions and return to them.

@@ -76,6 +76,7 @@ const user = Auth.get();
 if (!user || user.role !== 'tutor') { window.location.href = user ? 'dashboard.html' : 'login.html'; }
 requireTutorKey('analytics');
 initNav('');
+if (!Auth.isTutor()) window.location.href = 'tutor-login.html';
 
 function monthKey(dateStr) { return (dateStr || '').slice(0, 7); }
 function last6Months() {

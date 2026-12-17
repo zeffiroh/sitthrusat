@@ -1,152 +1,136 @@
-## Reading a scatterplot without panic
+---
+title: Scatterplots, lines of best fit and residuals
+date: 2026-07-25
+category: Data Analysis
+tags: psda,scatterplots,data
+summary: Reading a scatterplot, interpreting the slope and intercept of a line of best fit in context, residuals, the correlation coefficient, and why correlation does not show causation.
+---
+## What you will learn
 
-Data analysis questions on the SAT look scarier than they are. Most students drop points here not because the math is hard but because the vocabulary trips them up.
-
-Three things to check before picking an answer on any scatterplot question.
+- describe a scatterplot's direction and strength
+- interpret the slope and y-intercept of a line of best fit in words
+- calculate and interpret a residual
+- match a correlation coefficient r to a plot, and avoid the causation trap
 
 ---
 
-### What the SAT actually tests on scatterplots
+### 1. Direction and strength
 
-- Reading a line of best fit (using its equation to predict)
-- Calculating or interpreting residuals
-- Understanding what a positive, negative, or weak correlation looks like
-- Knowing that correlation ≠ causation
-- Interpreting the slope and y-intercept of a linear model in context
+A scatterplot shows pairs of values. Read it in two ways:
 
----
+- **Direction:** do the points rise from left to right (positive) or fall (negative)?
+- **Strength:** do they hug a straight line (strong) or form a loose cloud (weak)?
 
-### Check 1: What does the slope mean in context?
+The **correlation coefficient r** puts both into one number between −1 and 1. Its sign is the direction; its closeness to 1 or −1 is the strength.
 
-The slope of a line of best fit is not just a number. It has units and a real-world meaning.
-
-:::formula
-In a linear model y = mx + b:
-
-slope m = change in y per unit increase in x
-
-y-intercept b = predicted value of y when x = 0
+:::figure correlation-panels.svg | Points close to a rising line: r near 1. No pattern: r near 0. Points close to a falling line: r near −1.
 :::
 
-:::example
-**Question:** A line of best fit for weight (kg) vs. height (cm) is: weight = 0.6 · height − 40.
-
-What does the slope 0.6 mean in context?
-
-**Step 1:** The slope is 0.6 kg per cm.
-
-**Step 2:** For every 1 cm increase in height, weight increases by about 0.6 kg.
-
-**Step 3:** The y-intercept (−40) is where the line crosses the y-axis, but it has no meaningful real-world interpretation here since no human has height 0.
-:::
-
-:::answer
-For each additional 1 cm of height, the model predicts weight increases by 0.6 kg.
+:::check
+Q: A plot shows points falling gently from left to right with a lot of scatter. Which is most likely: r = 0.8, r = −0.3, or r = −0.95?
+A: r = −0.3. Falling means negative; a lot of scatter means weak, so it is closer to 0.
 :::
 
 ---
 
-### Check 2: Residual — positive means above, negative means below
+### 2. The line of best fit in context
 
-This is the single most-tested concept in SAT scatterplot questions and the one students most often get backwards.
+A line of best fit ŷ = mx + b predicts y from x. The questions usually ask what m or b **means**.
 
-:::formula
-Residual = Actual value − Predicted value
-
-Positive residual → actual is ABOVE the line of best fit
-Negative residual → actual is BELOW the line of best fit
+:::figure scatter-residual.svg | Score against hours studied, with the line ŷ = 0.9x + 1.5. The red point lies above the line, so its residual is positive.
 :::
 
-:::example
-**Question:** A linear model predicts that a car with 50,000 km of mileage is worth $15,000. A car with 50,000 km actually sells for $13,500. What is the residual, and what does its sign mean?
-
-**Step 1:** Residual = 13,500 − 15,000 = −1,500
-
-**Step 2:** Negative residual means the actual value is below what the model predicted.
-
-**Step 3:** This point lies below the line of best fit on the scatterplot.
-:::
-
-:::answer
-Residual = −$1,500. The car sold for less than the model predicted (below the line).
-:::
-
----
-
-### Check 3: Correlation coefficient r
-
-The correlation coefficient r always falls between −1 and +1.
-
-:::formula
-r = +1: perfect positive linear relationship
-r close to +1 (e.g. 0.9): strong positive
-r close to 0: weak or no linear relationship
-r close to −1 (e.g. −0.9): strong negative
-r = −1: perfect negative linear relationship
-:::
-
-The SAT will show you a scatterplot and ask you to identify which value of r it corresponds to, or vice versa.
-
-:::callout
-Strong means the points are tightly clustered around the line. Weak means the points are scattered widely. The sign tells you direction (slope going up = positive; slope going down = negative).
-:::
-
-:::example
-**Question:** A scatterplot shows data points that fall very close to a straight line going from lower-left to upper-right. Which correlation coefficient best describes the data?
-
-A) r = −0.95   B) r = 0.1   C) r = 0.9   D) r = 1.5
-
-**Step 1:** Lower-left to upper-right means positive correlation.
-
-**Step 2:** Points close to the line means strong correlation.
-
-**Step 3:** r = 0.9 fits best. Note: r = 1.5 is impossible — r must be between −1 and 1.
-:::
-
-:::answer
-r = 0.9 (C)
-:::
-
----
-
-### The causation trap (appears on almost every exam)
-
-Even with a very strong correlation, the SAT will try to get you to say one variable *causes* the other. That is always wrong.
+- **Slope m:** for each extra 1 unit of x, the predicted y changes by m. Here, each extra hour of study predicts 0.9 more points.
+- **Intercept b:** the predicted y when x = 0. Here, a student who studies 0 hours is predicted to score 1.5.
 
 :::warn
-Correlation shows association. It does not show causation. A third variable (called a confounding variable or lurking variable) may explain both.
+Always say "predicted". The line describes the trend, not any one student.
 :::
 
-Example: ice cream sales and drowning rates are positively correlated. This doesn't mean ice cream causes drowning — hot weather is the confounding variable that drives both.
-
-The SAT phrasing to watch for: "the researcher concludes that X causes Y." This is always an invalid conclusion from correlation alone.
+:::check
+Q: A line of best fit for a car's value is V = 24,000 − 1,800t, where t is age in years. What does 1,800 mean?
+A: The car's predicted value falls by 1,800 for each additional year of age.
+:::
 
 ---
 
-### Two-way tables — a separate but related skill
+### 3. Residuals
 
-Two-way frequency tables appear in the same question category. They test conditional probability.
+A residual measures how far a real point is from the line's prediction.
+
+:::formula
+residual = actual − predicted
+:::
+
+- **Positive:** the point is above the line (the line under-predicted).
+- **Negative:** the point is below the line (the line over-predicted).
 
 :::example
-**Question:** In a survey of 200 students:
+**Question:** Using ŷ = 0.9x + 1.5, a student who studied 5.5 hours scored 8.6. What is the residual?
 
-|  | Likes Math | Doesn't like Math | Total |
-|---|---|---|---|
-| Studies daily | 60 | 20 | 80 |
-| Doesn't study daily | 30 | 90 | 120 |
-| Total | 90 | 110 | 200 |
+**Step 1:** Predicted = 0.9(5.5) + 1.5 = 6.45.
 
-What is the probability that a randomly chosen student likes Math, given that they study daily?
-
-**Step 1:** We only look at the "Studies daily" row: 80 students total.
-
-**Step 2:** Of those 80, 60 like Math.
-
-**Step 3:** P(likes Math | studies daily) = 60/80 = 3/4 = 75%.
+**Step 2:** Residual = 8.6 − 6.45 = 2.15.
 :::
 
 :::answer
-P = 60/80 = 75%
++2.15: the student scored 2.15 above the prediction.
 :::
 
-The key is to restrict your denominator to the given condition (the row or column specified), not to the whole table.
+:::check
+Q: The line predicts a weight of 55 kg for a height of 170 cm. The actual weight is 60 kg. What is the residual?
+A: +5 kg. 60 − 55.
+:::
+
+---
+
+### 4. Correlation is not causation
+
+A strong correlation shows two variables move together. It does not show that one causes the other. A third factor may drive both, or the link may be coincidence.
+
+Ice cream sales and drowning numbers both rise in summer. Hot weather drives both; ice cream does not cause drowning.
+
+Only a **randomised experiment**, where the researcher assigns the treatment by chance, supports a cause-and-effect conclusion. The note on samples and margin of error covers this in more detail.
+
+:::check
+Q: A study of 500 cities finds that cities with more libraries have lower crime. Can you conclude that building libraries reduces crime?
+A: No. This is observational data. Wealthier cities might have both more libraries and less crime.
+:::
+
+---
+
+### Practice
+
+:::check
+Q: 1. Using ŷ = 0.9x + 1.5, predict the score for 7 hours of study.
+A: 7.8. 0.9(7) + 1.5.
+:::
+
+:::check
+Q: 2. A point lies below the line of best fit. Is its residual positive or negative?
+A: Negative. The actual value is less than the predicted value.
+:::
+
+:::check
+Q: 3. Which r describes the strongest relationship: 0.6, −0.85, or 0.2?
+A: −0.85. Strength depends on how close |r| is to 1; the sign only gives direction.
+:::
+
+:::check
+Q: 4. A plant's height is modelled by h = 2.5w + 4, with w in weeks. What does 4 represent?
+A: The predicted height (in the same units as h) at week 0, when measurement began.
+:::
+
+:::check
+Q: 5. A line of best fit passes through (2, 8) and (6, 20). What is its slope?
+A: 3. (20 − 8) / (6 − 2) = 12 / 4.
+:::
+
+---
+
+### Summary
+
+- r between −1 and 1: the sign is the direction, the size is the strength.
+- Slope: change in predicted y per one unit of x. Intercept: predicted y at x = 0.
+- Residual = actual − predicted; positive means above the line.
+- Correlation alone never proves causation.
