@@ -144,7 +144,7 @@ async function selectQuiz(id) {
     lb = results
       .filter(r => r.quiz_id === id)
       .sort((a, b) => Number(b.score) - Number(a.score) || Number(a.time_taken_sec) - Number(b.time_taken_sec))
-      .map((r, i) => ({ ...r, rank: i + 1, student_name: publicName(students.find(s => s.code === r.student_code)?.name) }));
+      .map((r, i) => ({ ...r, rank: i + 1, student_name: students.find(s => s.code === r.student_code)?.name || r.student_code }));
   }
 
   renderPodium(lb);

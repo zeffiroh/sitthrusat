@@ -477,7 +477,7 @@ async function buildRecap(myScore, myTotal) {
     loadTSV('data/students.tsv'),
     loadTSV('data/responses.tsv'),
   ]);
-  const nameOf = code => publicName(students.find(s => s.code === code)?.name);
+  const nameOf = code => students.find(s => s.code === code)?.name || code;
 
   const scoreByStudent = {};
   allSessionAnswers.forEach(a => {

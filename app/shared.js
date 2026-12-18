@@ -1100,14 +1100,3 @@ window.loadTSV = async function (path, opts) {
   }
   return rows;
 };
-
-// Name safe to show other students: never an email address.
-// "Mitali Sharma" -> "Mitali S."; "mitalisharma120501@gmail.com" -> "Mitalisharma"; nothing -> "Student".
-function publicName(name) {
-  let n = String(name || '').trim();
-  if (n.includes('@')) n = n.split('@')[0].replace(/[\d._+-]+/g, ' ').trim().split(/\s+/)[0] || '';
-  if (!n) return 'Student';
-  const parts = n.split(/\s+/);
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  return parts.length > 1 ? `${cap(parts[0])} ${parts[parts.length - 1].charAt(0).toUpperCase()}.` : cap(parts[0]);
-}
