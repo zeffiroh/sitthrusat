@@ -1062,6 +1062,29 @@ function openSlotModal(date, label, time) {
   document.getElementById('slot-modal').style.display = 'flex';
 }
 
+// Charge each picked student for a class you create yourself. Anyone short of the price is
+// left out (they can top up and use "Request spot"). Returns null if balances couldn't be read.
+async function chargeForClass(codes, price, title, date) {
+  codes = [...new Set(codes.split(',').map(c => c.trim()).filter(Boolean))];
+  if (!(price > 0) || !codes.length) return { enrol: codes, skipped: [] };
+  const ledger = await loadTSV('data/wallet_ledger.tsv', { fresh: true });
+  if (loadFailed(ledger)) { toast("Couldn't check balances — class not created. Try again.", 'error'); return null; }
+  const enrol = [], skipped = [];
+  for (const code of codes) {
+    const bal = ledger.filter(w => w.student_code === code && w.status === 'confirmed')
+      .reduce((n, w) => n + (w.type === 'debit' ? -Number(w.amount || 0) : Number(w.amount || 0)), 0);
+    if (bal < price) { skipped.push(code); continue; }
+    await sheetsPost('insert', 'wallet', {
+      id: 'WL' + Date.now() + code.slice(-3), student_code: code, type: 'debit', amount: price,
+      reason: `${title} — ${date}`, timestamp: new Date().toISOString(), status: 'confirmed',
+    });
+    enrol.push(code);
+  }
+  invalidateTSV('data/wallet_ledger.tsv');
+  if (skipped.length) toast(`Not enrolled (short of ₹${price.toLocaleString('en-IN')}): ${skipped.map(nameOfCode).join(', ')}. They can top up and request a spot.`, 'error');
+  return { enrol, skipped };
+}
+
 async function confirmSlot(date, time) {
   const type    = document.getElementById('m-type').value;
   const dur     = Number(document.getElementById('m-dur').value);
@@ -1080,12 +1103,14 @@ async function confirmSlot(date, time) {
     : (!picked.length || picked.includes('ALL'))
       ? ALL_STUDENTS.map(s => s.code || s.student_code).join(',')
       : picked.join(',');
+  const charged = await chargeForClass(student_codes, costMap[type] || 0, topic || 'SAT Math Class', date);
+  if (!charged) return;
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {
     id: 'CLS' + Date.now().toString().slice(-6),
     tutor_email: (Auth.get()?.email || ''),
-    student_codes, title: topic || 'SAT Math Class',
+    student_codes: charged.enrol.join(','), title: topic || 'SAT Math Class',
     date, start_time: time, end_time, meet_link: meet,
     recording_yt_id: '', status: 'scheduled', type, cost: costMap[type] || 0, topic,
     lecture_index: '',
@@ -1307,7 +1332,7 @@ async function loadMockTrends() {
 }
 loadMockTrends();
 
-function createSlot() {
+async function createSlot() {
   const date    = document.getElementById('slot-date').value;
   const time    = document.getElementById('slot-time').value;
   const dur     = Number(document.getElementById('slot-duration').value);
@@ -1322,14 +1347,17 @@ function createSlot() {
   const endMins = h * 60 + m + dur;
   const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
   const costMap = { group: PRICES.group, together: PRICES.together, one_on_one: PRICES.one_on_one };
+  const picked = type === 'one_on_one'
+    ? students.join(',')
+    : (students.length ? students.join(',') : ALL_STUDENTS.map(s => s.code || s.student_code).join(','));
+  const charged = await chargeForClass(picked, costMap[type] || 0, topic || 'SAT Math Class', date);
+  if (!charged) return;
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {
     id: 'CLS' + Date.now().toString().slice(-6),
     tutor_email: (Auth.get()?.email || ''),
-    student_codes: type === 'one_on_one'
-      ? students.join(',')
-      : (students.length ? students.join(',') : ALL_STUDENTS.map(s => s.code || s.student_code).join(',')),
+    student_codes: charged.enrol.join(','),
     title: topic || 'SAT Math Class',
     date, start_time: time, end_time,
     meet_link: meet,
