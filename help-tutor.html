@@ -94,6 +94,7 @@
           <li>Pick date, start time, duration and type: Group (<span data-price="group"></span>), Together-test (<span data-price="together"></span>) or 1:1 (<span data-price="one_on_one"></span>).</li>
           <li>Add the topic and paste the Google Meet link. Both are required.</li>
           <li><b>Students:</b> blank means the whole cohort for Group and Together-test. For a 1:1, blank makes it an <b>open slot</b> anyone can book; I only pick a student when I'm reserving it for them.</li>
+          <li><b>Charge their wallets now</b> is ticked by default: each student pays the class price, and anyone short is left out. A group class holds 8, so for a bigger roster I pick the students by name. I untick it to add them free.</li>
           <li><b>Create slot → save to classes.</b> It shows on my grid and on every enrolled student's Classes page straight away.</li>
         </ol>
       </section>
@@ -102,7 +103,7 @@
         <h3>Running &amp; closing a class</h3>
         <ol class="step-list">
           <li>On the day, <b>Today's classes</b> on my dashboard has the <b>Open Meet</b> button.</li>
-          <li>To change or cancel, I click the class on the grid. Cancelling refunds every enrolled student automatically, but nobody is emailed, so I tell them in the class chat.</li>
+          <li>To change or cancel, I click the class on the grid. Cancelling automatically refunds every student who paid for it, but nobody is emailed, so I tell them in the class chat.</li>
           <li><b>After the class</b> it appears under <b>Class recording &amp; notes</b> once its date has passed.</li>
           <li>Each entry has a suggested YouTube title, tags and description. I copy those into YouTube Studio when I upload (there's no automatic Meet → YouTube step).</li>
           <li>I paste the YouTube link back, add my notes and hit <b>Save</b>. That marks the class done and shows the recording to enrolled students only.</li>
@@ -115,7 +116,7 @@
         <p class="help-sub">A live quiz the whole cohort takes at once.</p>
         <ol class="step-list">
           <li>The quiz has to exist first: a row in the <code>cohort_quizzes</code> table (see Adding content).</li>
-          <li>Dashboard → <b>Host together-test</b>, pick the quiz and, if I want, the class slot it belongs to.</li>
+          <li>Dashboard → <b>Host together-test</b>, pick the quiz and the class slot it belongs to. The class slot matters: a seat in it is what unlocks the paid mock-pool questions for students, from 15 minutes before class until 24 hours after.</li>
           <li><b>Create session</b> gives me a student link (<code>together.html?session=...</code>). I drop it in the class chat.</li>
           <li><b>Start</b> once they've joined. <b>Next</b>/<b>Prev</b> move through questions; <b>Reveal</b> shows the answer and the live tally of choices.</li>
           <li>The whiteboard under each question is mine to draw on. It saves itself and shows read-only on their screens within a few seconds.</li>
@@ -159,7 +160,7 @@
           <li><b>Mock score trends</b> gives a sparkline per student, so I can see who's moving and who's stuck.</li>
           <li><b>Enter grade:</b> student, label (e.g. "Mock #3"), score, optional notes. It shows on their Progress page.</li>
           <li><b>Attendance:</b> <code>attendance.html?class_id=CLSxxx</code>, or from the dashboard; mark each student present or absent.</li>
-          <li><b>Join requests:</b> students asking into a class they're not in. Confirming adds them to the roster.</li>
+          <li><b>Join requests:</b> students asking into a class they're not in. Confirming charges them the class price and adds them to the roster. If their balance is short, nothing happens and the request stays pending. Students I add myself when creating a class are charged too, unless I untick <b>Charge their wallets now</b>; anyone short is left out and can request a spot after topping up.</li>
         </ol>
       </section>
 
@@ -188,6 +189,7 @@
 <script src="app/neon.js"></script>
 <script src="app/shared.js"></script>
 <script>
+if (!Auth.isTutor()) window.location.replace(Auth.get() ? 'dashboard.html' : 'tutor-login.html');
 initNav('');
 
 const FAQS = [

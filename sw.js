@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sitthrusat-v8';
+const CACHE_NAME = 'sitthrusat-v9';
 
 const CDN_CACHE_HOSTS = ['cdn.jsdelivr.net', 'fonts.gstatic.com', 'fonts.googleapis.com'];
 const OFFLINE_URL = 'offline.html';

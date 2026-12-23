@@ -266,6 +266,21 @@ async function loadStudentsForSession(class_id, allAnswers) {
   STUDENTS = codes.map(code => ({ code, name: nameByCode[code] || code }));
 }
 
+// A seat covers the free questions and the mock & together pool, not the drill packs.
+async function warnLockedQuestions(ids) {
+  const [free, pool, cms] = await Promise.all([
+    loadTSV('data/qbank/questions.tsv'), NeonShim.loadPacks(parseTSV, 'qb-mock-pool'), NeonShim.cmsRows('question')]);
+  const open = new Set([...free, ...pool].map(q => q.id));
+  cms.forEach(c => { if (c.access === 'free' || c.pack === 'qb-mock-pool') open.add(c.id); else open.delete(c.id); });
+  const locked = ids.filter(id => !open.has(id));
+  if (!locked.length) return;
+  const el = document.createElement('p');
+  el.className = 'text-sm'; el.id = 'locked-warning';
+  el.style.cssText = 'color:var(--red);margin-bottom:12px;';
+  el.textContent = `Students without the drills course can't see ${locked.length} of these questions: ${locked.join(', ')}. Use free or mock-pool questions instead.`;
+  document.getElementById('host-panel').prepend(el);
+}
+
 async function createSession() {
   const quiz_id  = document.getElementById('quiz-select').value;
   const class_id = document.getElementById('class-select').value;
@@ -287,6 +302,10 @@ async function createSession() {
     if (quiz) {
       const ids = quiz.question_ids.split(',').map(s=>s.trim());
       questions = selectQuestions({ ids });
+      // students number the questions from this list, so it must match what the tutor sees
+      session.question_ids = questions.map(q => q.id).join(',');
+      await sheetsPost('update', 'together_sessions', { question_ids: session.question_ids }, { id_field:'id', id_value:sessionId });
+      await warnLockedQuestions(ids);
     }
 
     document.getElementById('setup-panel').style.display = 'none';

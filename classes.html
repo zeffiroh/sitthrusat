@@ -185,6 +185,8 @@ function renderUpcoming(classes) {
     const openSession = OPEN_SESSIONS[cls.id];
     const action = !user
       ? `<a href="login.html" class="btn btn--outline btn--sm">Sign in to join</a>`
+      : !enrolled && isFull(cls)
+      ? '<span class="badge badge--warning">Full</span>'
       : !enrolled
       ? `<button class="btn btn--outline btn--sm" onclick="requestJoin('${cls.id}')">Request spot</button>`
       : openSession
@@ -207,7 +209,7 @@ function renderUpcoming(classes) {
           <div class="class-card__meta">
             <span><i class="ti ti-calendar"></i> ${formatDate(cls.date, cls.start_time)}</span>
             <span><i class="ti ti-clock"></i> ${formatTime(cls.date, cls.start_time)}–${formatTime(cls.date, cls.end_time)}</span>
-            <span><i class="ti ti-users"></i> ${cls.student_codes.split(',').filter(s=>s.trim()).length} enrolled</span>
+            <span><i class="ti ti-users"></i> ${cls.enrolled_count ?? cls.student_codes.split(',').filter(s=>s.trim()).length} enrolled</span>
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
@@ -360,6 +362,7 @@ function renderWeek() {
       let action;
       if (mine)                        action = '<span class="badge badge--success">You’re in</span>';
       else if (cls.type === 'one_on_one') action = '<span class="text-xs text-muted">Private</span>';
+      else if (isFull(cls))               action = '<span class="badge badge--warning">Full</span>';
       else if (joinPending.has(cls.id))   action = '<span class="badge badge--warning">Requested</span>';
       else action = `<div class="slot-item__price">₹ ${cost.toLocaleString('en-IN')}</div>
              <button onclick="requestJoin('${cls.id}',this)" class="btn btn--outline btn--sm" style="margin-top:6px;">Request spot</button>`;
@@ -408,25 +411,25 @@ function requestSlot(classType, slot, btn) {
   toast('Request sent — your tutor will confirm it.', 'success');
 }
 
+// Group classes hold 8 (data/catalog.tsv); the database refuses a ninth.
+const isFull = cls => cls.type === 'group' && Number(cls.enrolled_count) >= 8;
+
 async function selfCancel(classId) {
   const cls = ALL_CLASSES.find(c => c.id === classId);
   if (!cls) return;
-  const cost = Number(cls.cost) || 0;
-  if (!confirm(`Cancel your spot in "${cls.title}"?${cost > 0 ? ` A refund of ₹${cost} will be sent to your tutor to approve.` : ''}`)) return;
+  const paid = Number(cls.paid_amount) || 0;
+  if (!confirm(`Cancel your spot in "${cls.title}"?${paid > 0 ? ` A refund of ₹${paid} will be sent to your tutor to approve.` : ''}`)) return;
 
-  const updatedCodes = cls.student_codes.split(',').map(s => s.trim()).filter(s => s && s !== userCode).join(',');
-  cls.student_codes = updatedCodes;
-  await sheetsPost('update', 'classes', { student_codes: updatedCodes }, { id_field:'id', id_value:classId });
-
-  if (cost > 0) {
-    await sheetsPost('insert', 'wallet', {
-      id: 'WL' + Date.now(), student_code: userCode, type: 'refund', amount: cost,
-      reason: `Refund — cancelled spot in ${cls.title}`, timestamp: new Date().toISOString(), status: 'pending',
-    });
-    invalidateTSV('data/wallet_ledger.tsv');
-  }
-  toast(cost > 0 ? 'Cancelled — refund sent to your tutor to approve.' : 'Cancelled.', 'success');
+  // The database removes the student and files the refund request together, or does neither.
+  const res = await sheetsPost('cancel_spot', 'classes', { class_id: classId });
+  if (!res?.ok) { toast("Couldn't cancel your spot. Please message your tutor.", 'error'); return; }
+  cls.student_codes = '';
+  if (cls.enrolled_count) cls.enrolled_count = String(Number(cls.enrolled_count) - 1);
+  invalidateTSV('data/classes.tsv');
+  invalidateTSV('data/wallet_ledger.tsv');
+  toast(res.refund > 0 ? 'Cancelled — refund sent to your tutor to approve.' : 'Cancelled.', 'success');
   renderUpcoming(ALL_CLASSES);
+  renderBookingPanel();
 }
 
 function requestJoin(classId, btn) {

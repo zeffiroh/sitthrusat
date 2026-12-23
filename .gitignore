@@ -1,4 +1,4 @@
-# Local secrets — tutor key, tutor password, Razorpay live secret.
+# Local secrets: tutor key, tutor password, Razorpay live secret.
 # Never commit these: the repo is the one place they must not exist.
 .secret
 .secret.*

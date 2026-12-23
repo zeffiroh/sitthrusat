@@ -1,10 +1,10 @@
 id	kind	title	price	parent	source	starts_at	capacity	active	repeatable	access_hours
-group	class	Group class	999					1	1	
+group	class	Group class	999				8	1	1	
 together	class	Together test (seat + 24h question access)	799					1	1	24
 one_on_one	class	One-on-one session	2500					1	1	
 mock	content	Full mock test (24h question access)	499					1	1	24
 drills	course	Drills: whole question bank	1499					1	0	
-member_lectures	course	Member lectures	1999					1	0	
+member_lectures	course	Member lectures	1999					0	0	
 qb-mock-pool	content	Mock & together question pool	0	mock,together,drills	data/qbank/packs/mock-pool.tsv			1	0	
 qb-algebra	content	Algebra pack	0	drills	data/qbank/packs/algebra.tsv			1	0	
 qb-advanced_math	content	Advanced Math pack	0	drills	data/qbank/packs/advanced_math.tsv			1	0	

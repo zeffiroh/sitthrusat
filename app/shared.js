@@ -327,6 +327,7 @@ function seededShuffle(arr, seed) {
 }
 
 function selectQuestions(opts = {}) {
+  const seed = opts.seed ?? Math.random() * 1e9;
   let pool = allQuestions();
   if (opts.domain)     pool = pool.filter(q => q.domain === opts.domain);
   if (opts.skill)      pool = pool.filter(q => q.skill === opts.skill);
@@ -341,7 +342,7 @@ function selectQuestions(opts = {}) {
     const pos = new Map(opts.ids.map((id, i) => [id, i]));
     pool.sort((x, y) => pos.get(x.id) - pos.get(y.id));
   } else {
-    pool = seededShuffle(pool, opts.seed ?? Math.random() * 1e9);
+    pool = seededShuffle(pool, seed);
   }
 
   if (opts.count && opts.gridRatio != null) {
@@ -437,6 +438,25 @@ function _updateProgressCache(skill, domain, correct) {
   localStorage.setItem(KEY, JSON.stringify(p));
 }
 function getProgressCache() { try { return JSON.parse(localStorage.getItem('sts_progress')) || {}; } catch { return {}; } }
+
+// Rebuild the local progress cache from the answers saved on the server, so it follows the
+// student between devices. Keeps the local copy if the server has nothing or can't be reached.
+async function syncProgress() {
+  const user = Auth.get();
+  if (!user?.code || user.code === 'guest') return getProgressCache();
+  const rows = await window.loadTSV('data/responses.tsv', { filter: { student_code: user.code }, fresh: true });
+  const waiting = pendingQueue().filter(i => i.type === 'response');
+  const all = [...rows, ...waiting].filter(r => r.student_code === user.code && r.skill);
+  if (loadFailed(rows) || !all.length) return getProgressCache();
+  const p = {};
+  all.forEach(r => {
+    if (!p[r.skill]) p[r.skill] = { attempts: 0, correct: 0, domain: r.domain };
+    p[r.skill].attempts++;
+    if (String(r.correct) === '1') p[r.skill].correct++;
+  });
+  localStorage.setItem('sts_progress', JSON.stringify(p));
+  return p;
+}
 
 let _walletOptimisticDelta = 0;
 async function getWalletBalance() {
@@ -601,15 +621,17 @@ function buildNav(activePage = '') {
   ];
   return `<nav class="nav"><div class="nav__inner">
     <a href="index.html" class="nav__logo">SitThruSAT</a>
-    <div class="nav__links">${links.map(l => `<a href="${l.href}" class="nav__link${activePage===l.href?' active':''}">${l.label}</a>`).join('')}</div>
+    <div class="nav__links">${links.map(l => `<a href="${l.href}" class="nav__link${activePage===l.href?' active':''}">${l.label}</a>`).join('')}
+      <a href="${isTutor?'help-tutor.html':'help-student.html'}" class="nav__link nav__phone">Help</a>
+      ${user ? '<a href="#" class="nav__link nav__phone" onclick="signOut();return false;">Sign out</a>' : ''}</div>
     <div class="search-trigger" onclick="openSearch()"><i class="ti ti-search"></i> <span>Search</span> <span class="search-trigger__kbd">/</span></div>
     <div class="nav__actions">
       <button id="nav-install-btn" class="btn btn--ghost btn--sm btn--icon hidden" title="Install app" onclick="promptInstall()"><i class="ti ti-download"></i></button>
-      <a href="${isTutor?'help-tutor.html':'help-student.html'}" class="btn btn--ghost btn--sm btn--icon" title="Help"><i class="ti ti-help-circle"></i></a>
+      <a href="${isTutor?'help-tutor.html':'help-student.html'}" class="btn btn--ghost btn--sm btn--icon nav__desk" title="Help"><i class="ti ti-help-circle"></i></a>
       ${user
-        ? `<a href="${isTutor?'tutor.html':'dashboard.html'}" class="btn btn--ghost btn--sm">${isTutor?'Tutor dash':user.name?.split(' ')[0]||'Dashboard'}</a>
+        ? `<a href="${isTutor?'tutor.html':'dashboard.html'}" class="btn btn--ghost btn--sm nav__me">${isTutor?'Tutor dash':user.name?.split(' ')[0]||'Dashboard'}</a>
            ${!isTutor ? `<a href="account.html" class="btn btn--ghost btn--sm btn--icon" title="Account"><i class="ti ti-user-circle"></i></a>` : ''}
-           <button onclick="signOut()" class="btn btn--ghost btn--sm">Sign out</button>`
+           <button onclick="signOut()" class="btn btn--ghost btn--sm nav__desk">Sign out</button>`
         : `<a href="login.html" class="btn btn--outline btn--sm">Sign in</a>
            <a href="login.html?action=signup" class="btn btn--primary btn--sm">Join free</a>`}
       <button class="nav__toggle" onclick="toggleMobileNav()" aria-label="Menu" title="Menu"><i class="ti ti-menu-2"></i></button>
@@ -651,7 +673,7 @@ function initNav(activePage) {
   initSearch();
   initSupportWidget();
 }
-function signOut() { try { window.NeonShim?.signOut(); } catch {} Auth.clear(); window.location.href = 'index.html'; }
+function signOut() { try { window.NeonShim?.signOut(); } catch {} Auth.clear(); localStorage.removeItem('sts_progress'); _persistClear(); window.location.href = 'index.html'; }
 
 let _supportPollTimer = null;
 let _supportOpen = false;
@@ -915,7 +937,7 @@ function stimulusHTML(q) {
 
 Object.assign(window, {
   Auth, API, parseTSV, loadTSV, loadQbankTSVs, allQuestions,
-  selectQuestions, seededShuffle, buildAdaptiveSet, buildMockModule1, buildMockModule2, recordResponse, getProgressCache,
+  selectQuestions, seededShuffle, buildAdaptiveSet, buildMockModule1, buildMockModule2, recordResponse, getProgressCache, syncProgress,
   pendingEnqueue, _tryFlush, toast, initNav, signOut,
   getWalletBalance, debitWallet, rechargeViaRazorpay, openRecharge, closeRecharge,
   renderMath, displayDate, uiPrompt, uiConfirm,

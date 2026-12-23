@@ -73,6 +73,9 @@
       .prog-nav { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
       .domain-cards { grid-template-columns: 1fr 1fr; }
     }
+      .heat-grid { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,14px); grid-auto-columns:14px; gap:3px; }
+    .heat-cell { width:14px; height:14px; border-radius:3px; }
+    .heat-key { display:flex; align-items:center; gap:3px; margin-top:12px; font-size:11px; color:var(--ink-3); }
   </style>
 </head>
 <body>
@@ -229,9 +232,11 @@ let gradesData   = [];
 let attData      = [];
 let classesData  = [];
 let snapshotsData = [];
+let responseRows = [];
 
 async function computeProgressFromResponses(code) {
   const rows = (await loadTSV('data/responses.tsv')).filter(r => r.student_code === code);
+  responseRows = rows;
   const bySkill = {};
   rows.forEach(r => {
     if (!bySkill[r.skill]) bySkill[r.skill] = { skill: r.skill, domain: r.domain, attempts: 0, correct: 0 };
@@ -424,11 +429,34 @@ function renderHistory() {
     });
   }
 
-  const responses = [];
-  document.getElementById('activity-heatmap').innerHTML = `
-    <p class="text-sm text-muted">Activity heatmap available once backend is connected.</p>`;
+  renderHeatmap();
 
   renderMockHistory(snaps);
+}
+
+// Questions answered per day, last 12 weeks: one column per week, Sunday at the top.
+function renderHeatmap() {
+  const el = document.getElementById('activity-heatmap');
+  const byDay = {};
+  responseRows.forEach(r => {
+    const d = new Date(r.timestamp);
+    if (!isNaN(d)) byDay[localDate(d)] = (byDay[localDate(d)] || 0) + 1;
+  });
+  const shade = n => !n ? 'var(--paper-3)'
+    : `color-mix(in srgb, var(--green) ${n < 5 ? 30 : n < 15 ? 55 : n < 30 ? 78 : 100}%, var(--paper))`;
+  const today = new Date();
+  const total = 11 * 7 + today.getDay() + 1;
+  let answered = 0, active = 0;
+  const cells = Array.from({ length: total }, (_, i) => {
+    const day = localDatePlus(i - total + 1, today);
+    const n = byDay[day] || 0;
+    answered += n; if (n) active++;
+    return `<div class="heat-cell" title="${day}: ${n} question${n === 1 ? '' : 's'}" style="background:${shade(n)};"></div>`;
+  }).join('');
+  el.innerHTML = `
+    <p class="text-sm text-muted" style="margin-bottom:12px;">${answered} question${answered === 1 ? '' : 's'} on ${active} day${active === 1 ? '' : 's'} in the last 12 weeks</p>
+    <div class="heat-grid" role="img" aria-label="${answered} questions answered on ${active} days in the last 12 weeks">${cells}</div>
+    <div class="heat-key">Fewer ${[0, 1, 5, 15, 30].map(n => `<span class="heat-cell" style="background:${shade(n)};"></span>`).join('')} More</div>`;
 }
 
 function renderMockHistory(snaps) {
@@ -471,7 +499,7 @@ function renderAttendance() {
   const present  = attData.filter(a => a.status === 'present').length;
   const late     = attData.filter(a => a.status === 'late').length;
   const absent   = attData.filter(a => a.status === 'absent').length;
-  const total    = classesData.filter(c => c.status === 'done').length;
+  const total    = present + late + absent;   // classes the tutor hasn't marked yet don't count
   const rate     = total ? Math.round((present+late)/total*100) : null;
 
   document.getElementById('att-summary').innerHTML = `

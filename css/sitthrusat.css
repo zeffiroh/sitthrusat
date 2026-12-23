@@ -149,6 +149,16 @@ summary:focus-visible,
 .nav__link:hover, .nav__link.active { color: var(--ink); }
 .nav__actions { display: flex; gap: var(--s2); align-items: center; margin-left: auto; }
 .hidden { display: none !important; }
+.nav .nav__phone { display: none; }
+.nav .nav__me { display: block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* phones: Help and Sign out move into the menu so the menu button always fits */
+@media (max-width: 768px) {
+  .nav .nav__phone { display: block; }
+  .nav .nav__desk, #nav-install-btn { display: none; }
+  .nav .nav__inner { gap: var(--s2); padding: 0 var(--s4); }
+  .nav .nav__me { max-width: 110px; }
+}
+@media (max-width: 360px) { .nav .search-trigger { display: none; } }
 .nav__toggle {
   display: none; align-items: center; justify-content: center;
   width: 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--r-md);

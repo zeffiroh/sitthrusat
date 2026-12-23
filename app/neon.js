@@ -120,8 +120,20 @@
       const led = await rest('GET', `/wallet_ledger?select=id,kind,amount,reason,payment_ref,created_at,profiles!inner(code)${f}&order=id`);
       const rows = led.map(l => strRow({ id: 'WL' + l.id, student_code: l.profiles.code, type: l.kind, amount: l.amount,
         reason: l.reason, payment_ref: l.payment_ref, timestamp: new Date(l.created_at).toISOString(), status: 'confirmed' }));
-      const pend = await recRows('wallet_requests', code ? { student_code: code } : {});
+      // approved requests already have their own ledger row, so listing them too would count the money twice
+      const pend = (await recRows('wallet_requests', code ? { student_code: code } : {})).filter(r => r.status !== 'confirmed');
       return ok({ sheet, rows: [...rows, ...pend], count: rows.length + pend.length });
+    }
+    if (sheet === 'classes' && !tutor && u) {
+      // Students get a redacted list: Meet link, recording and notes only for their own classes.
+      let rows;
+      try { rows = await rpc('class_list'); }
+      catch (e) {                                              // database not updated yet: old direct read
+        rows = await recRows('classes', {});
+        if (!rows.length) throw e;
+      }
+      rows = rows.filter(r => Object.entries(filters).every(([k, v]) => !v || str(r[k]) === v));
+      return ok({ sheet, rows, count: rows.length });
     }
     const rows = await recRows(sheet, filters);
     return ok({ sheet, rows, count: rows.length });
@@ -140,7 +152,7 @@
     }
     if (action === 'login') {
       await authCall('/sign-in/email', { email: String(data.email || '').trim().toLowerCase(), password: data.password });
-      let me; try { me = await loadMe(); } catch { await rpc('create_profile', { p_name: data.email, p_email: data.email }); me = await loadMe(); }
+      let me; try { me = await loadMe(); } catch { await rpc('create_profile', { p_name: '', p_email: data.email }); me = await loadMe(); }
       return ok({ ...me, token: 'session' });
     }
     if (action === 'request_password_reset') {
@@ -159,6 +171,14 @@
       const bal = await rpc('purchase', { p_item: String(data.item) });
       return ok({ balance: bal });
     }
+    if (action === 'cancel_spot') {
+      return ok({ refund: Number(await rpc('cancel_spot', { p_class: str(data.class_id) })) || 0 });
+    }
+    if (action === 'confirm_booking')
+      return ok(await rpc('confirm_booking', { p_booking: str(data.booking_id), p_class: data.class_row ? strRow(data.class_row) : null, p_slot: data.slot_id || null }));
+    if (action === 'create_class')
+      return ok(await rpc('create_class', { p_class: strRow(data.class_row), p_codes: str(data.student_codes), p_charge: data.charge === true }));
+    if (action === 'cancel_class') return ok(await rpc('cancel_class', { p_class: str(data.class_id) }));
     if (action === 'support_send') {
       const u = getUser(), tutor = u?.role === 'tutor';
       const code = tutor ? data.student_code : u.code;
@@ -211,6 +231,8 @@
     const op = notify ? 'update' : action;
     const patch = notify ? (data.patch || {}) : data;
 
+    if (table === 'students' && op === 'update' && id_value === getUser()?.code && data.name)
+      return ok({ name: await rpc('set_my_name', { p_name: str(data.name) }) });
     if (table === 'students') return fail('Student accounts are managed through sign-up.', 403);
     if (table === 'wallet') {
       const u = getUser(), tutor = u?.role === 'tutor', type = str(patch.type).toLowerCase(), amount = Number(patch.amount);
@@ -223,14 +245,7 @@
         return ok({ id: await putRecord('wallet_requests', { ...patch, status: str(patch.status) || 'pending' }) });
       }
       if (op === 'update') {                                   // tutor settles a pending request
-        const [row] = await recRows('wallet_requests', { [id_field]: id_value });
-        if (!row) return fail('Row not found (confirmed ledger rows are immutable).', 404);
-        if (str(patch.status).toLowerCase() === 'confirmed') {
-          const kind = str(row.type).replace('_request', ''), amt = Number(patch.amount || row.amount);
-          if (['recharge', 'scholarship', 'refund'].includes(kind))
-            await rpc('tutor_credit', { p_code: row.student_code, p_amount: amt, p_kind: kind, p_reason: row.reason || '' });
-        }
-        await mergeRows('wallet_requests', { [id_field]: id_value }, patch);
+        await rpc('settle_request', { p_id: str(id_value), p_status: str(patch.status).toLowerCase(), p_amount: Number(patch.amount) || null });
         return ok({ updated: 1 });
       }
       return fail('Wallet rows cannot be deleted.', 403);

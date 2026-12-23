@@ -152,7 +152,7 @@ async function init() {
   await loadQbankTSVs(MODE === 'adaptive' ? {} : { domain: DOMAIN, skill: SKILL });
 
   if (MODE === 'adaptive') {
-    const progress = getProgressCache();
+    const progress = await syncProgress();
     const rows = Object.entries(progress).map(([skill, v]) => ({ skill, ...v }));
     questions = buildAdaptiveSet(rows, COUNT || 12);
   } else {

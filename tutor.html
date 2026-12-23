@@ -103,7 +103,7 @@
     .mock-spark__bar--latest { background: var(--ink); }
 
     @media (max-width: 900px) {
-      .tutor-layout { grid-template-columns: 1fr; }
+      .tutor-layout { grid-template-columns: minmax(0, 1fr); }
       .tutor-full { grid-column: 1; }
     }
   </style>
@@ -114,12 +114,12 @@
 <main class="page-body">
   <div class="container">
 
-    <div style="display:flex;align-items:baseline;justify-content:space-between;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;">
       <div>
         <h2>Tutor dashboard</h2>
         <p id="today-label">Loading…</p>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <a href="index.html" class="btn btn--ghost btn--sm">Site preview</a>
         <a href="admin-analytics.html" class="btn btn--outline btn--sm"><i class="ti ti-chart-bar" style="font-size:14px;"></i> Business analytics</a>
         <a href="together-host.html" class="btn btn--outline btn--sm"><i class="ti ti-users" style="font-size:14px;"></i> Host together-test</a>
@@ -159,9 +159,9 @@
       </div>
 
             <div class="section-card tutor-full">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <div class="section-label" style="margin-bottom:0;" id="matrix-week-label">Availability — next 7 days</div>
-          <div style="display:flex;gap:12px;font-size:11px;color:var(--ink-3);">
+          <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--ink-3);">
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--blue-bg);border:1px solid var(--blue-bd);margin-right:4px;vertical-align:middle;"></span>Booked</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green-bg);border:1px solid var(--green-bd);margin-right:4px;vertical-align:middle;"></span>Open — students can request</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--paper-3);border:1px solid var(--border);margin-right:4px;vertical-align:middle;"></span>Blocked</span>
@@ -235,7 +235,8 @@
               <option value="" disabled>Loading students…</option>
             </select>
           </div>
-          <button class="btn btn--primary" onclick="createSlot()">Create slot → save to classes</button>
+          <label class="text-sm"><input type="checkbox" id="slot-charge" checked> Charge their wallets now (untick to add them free)</label>
+          <button class="btn btn--primary" onclick="createSlot(this)">Create slot → save to classes</button>
         </div>
       </div>
 
@@ -520,7 +521,7 @@ async function approveWallet(id, studentCode, amount, type, btn) {
   if (Number(amount) !== amt) patch.amount = amt;
 
   if (SHEETS_URL_SET) {
-    await sheetsPost('notify_and_update', 'wallet', {
+    const res = await sheetsPost('notify_and_update', 'wallet', {
       patch,
       student_code: studentCode,
       subject: isScholarship ? 'SitThruSAT — scholarship approved' : 'SitThruSAT — recharge confirmed',
@@ -528,6 +529,7 @@ async function approveWallet(id, studentCode, amount, type, btn) {
         ? `Good news — your tutor has approved a scholarship of ₹${amt}, now credited to your wallet.\n\n— SitThruSAT`
         : `Hi! Your wallet recharge of ₹${amt} has been confirmed. You can now book sessions and mocks.\n\n— SitThruSAT`,
     }, { id_field:'id', id_value: id });
+    if (!res?.ok) { toast(`Not approved: ${res?.error || 'connection problem'}.`, 'error'); return; }
   } else {
     pendingEnqueue({ type:'wallet_approve', ledger_id: id, amount: amt });
   }
@@ -537,12 +539,13 @@ async function approveWallet(id, studentCode, amount, type, btn) {
 }
 async function declineWallet(id, studentCode, btn) {
   if (SHEETS_URL_SET) {
-    await sheetsPost('notify_and_update', 'wallet', {
+    const res = await sheetsPost('notify_and_update', 'wallet', {
       patch: { status: 'declined' },
       student_code: studentCode,
       subject: 'SitThruSAT — recharge request declined',
       body: `Hi, your recent wallet recharge request couldn't be confirmed. Message your tutor if this looks wrong.\n\n— SitThruSAT`,
     }, { id_field:'id', id_value: id });
+    if (!res?.ok) { toast(`Not declined: ${res?.error || 'connection problem'}.`, 'error'); return; }
   } else {
     pendingEnqueue({ type:'wallet_decline', ledger_id: id });
   }
@@ -663,9 +666,9 @@ async function loadBookingRequests() {
     const cls = classes.find(c => c.id === b.class_id);
 const TYPE_WORD = { one_on_one: '1:1 session', together: 'together-test', group: 'group class' };
     const label = b.kind === 'join'
-      ? `${nameOf(b.student_code)} wants to join ${cls ? `${cls.title} — ${cls.date}` : (b.class_id || 'a class')}`
+      ? `${nameOf(b.student_code)} wants to join ${cls ? `${cls.title} — ${cls.date}` : (b.class_id || 'a class')}${Number(cls?.cost) ? ` · ₹${Number(cls.cost).toLocaleString('en-IN')}` : ''}`
       : `${nameOf(b.student_code)} wants a ${TYPE_WORD[b.class_type] || b.class_type || 'session'}` +
-        `${b.slot ? ` on ${b.slot}` : ''}${Number(b.cost) ? ` · ₹${Number(b.cost).toLocaleString('en-IN')}` : ''}`;
+        `${b.slot ? ` on ${b.slot}` : ''}${PRICES[b.class_type] ? ` · ₹${PRICES[b.class_type].toLocaleString('en-IN')}` : ''}`;
     return `
     <div class="rec-item">
       <div>
@@ -673,7 +676,7 @@ const TYPE_WORD = { one_on_one: '1:1 session', together: 'together-test', group:
         <div style="font-size:10px;color:var(--ink-4);">${displayDate(b.timestamp)}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
-        <button class="btn btn--sm btn--success" onclick="approveBooking('${b.id}','${b.kind}','${b.student_code}','${b.class_id}','${b.class_type || ''}','${b.slot || ''}','${b.cost || ''}',this)">Confirm</button>
+        <button class="btn btn--sm btn--success" onclick="approveBooking('${b.id}','${b.kind}','${b.class_type || ''}','${b.slot || ''}',this)">Confirm</button>
         <button class="btn btn--sm btn--outline" style="color:var(--red);" onclick="declineBooking('${b.id}','${b.student_code}',this)">Decline</button>
       </div>
     </div>`;
@@ -694,86 +697,40 @@ function parseSlot(slot) {
   };
 }
 
-async function approveBooking(id, kind, studentCode, classId, classType, slot, cost, btn) {
-  const price = Number(cost) || PRICES[classType] || 0;
+async function approveBooking(id, kind, classType, slot, btn) {
+  const data = { booking_id: id };
 
-  if (price > 0) {
-    const ledger = await loadTSV('data/wallet_ledger.tsv', { fresh: true });
-    if (loadFailed(ledger)) { toast("Couldn't check the balance — try again.", 'error'); return; }
-    const balance = ledger
-      .filter(w => w.student_code === studentCode && w.status === 'confirmed')
-      .reduce((n, w) => n + (w.type === 'debit' ? -Number(w.amount || 0) : Number(w.amount || 0)), 0);
-    if (balance < price) {
-      toast(`${nameOfCode(studentCode)} has ₹${balance.toLocaleString('en-IN')} — short of the ₹${price.toLocaleString('en-IN')} this costs. Left pending.`, 'error');
-      return;
-    }
-  }
-
-  let classTitle = '';
-
-  if (kind === 'join' && classId) {
-    const classes = await loadTSV('data/classes.tsv');
-    const cls = classes.find(c => c.id === classId);
-    if (cls) {
-      classTitle = cls.title;
-      const codes = [...new Set([...cls.student_codes.split(',').map(s => s.trim()).filter(Boolean), studentCode])].join(',');
-      await sheetsPost('update', 'classes', { student_codes: codes }, { id_field:'id', id_value: classId });
-    }
-  } else if (kind === 'booking' && slot) {
+  if (kind !== 'join') {
     const parsed = parseSlot(slot);
-    if (!parsed) {
-      toast(`Couldn't read the slot on this request ("${slot}"). Left pending.`, 'error');
-      if (btn) { btn.disabled = false; }
-      return;
-    }
+    if (!parsed) { toast(`Couldn't read the slot on this request ("${slot}"). Left pending.`, 'error'); return; }
     const { date, time } = parsed;
-    const dur = classType === 'one_on_one' ? 60 : 90;
     const [h, m] = time.split(':').map(Number);
-    const endMins = h * 60 + m + dur;
-    const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
-    classTitle = classType === 'one_on_one' ? '1:1 session' : 'Together-test';
-    const meta = generateYtMeta({ title: classTitle, topic: classTitle, date, type: classType });
-    const newId = 'CLS' + Date.now().toString().slice(-6);
-
-    await sheetsPost('insert', 'classes', {
-      id: newId, tutor_email: (Auth.get()?.email || ''), student_codes: studentCode,
-      title: classTitle, date, start_time: time, end_time, meet_link: '',
-      recording_yt_id: '', status: 'scheduled', type: classType, cost: price, topic: classTitle,
-      lecture_index: '', yt_title: meta.yt_title, yt_description: meta.yt_description,
-      yt_tags: meta.yt_tags, notes: '',
-    });
-    classId = newId;
-    invalidateTSV('data/classes.tsv');
+    const endMins = h * 60 + m + (classType === 'one_on_one' ? 60 : 90);
+    const title = classType === 'one_on_one' ? '1:1 session' : classType === 'group' ? 'Group class' : 'Together-test';
+    const meta = generateYtMeta({ title, topic: title, date, type: classType });
+    data.class_row = {
+      id: 'CLS' + Date.now(), tutor_email: (Auth.get()?.email || ''), title, date, start_time: time,
+      end_time: `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`,
+      meet_link: '', recording_yt_id: '', type: classType, topic: title, lecture_index: '',
+      yt_title: meta.yt_title, yt_description: meta.yt_description, yt_tags: meta.yt_tags, notes: '',
+    };
     const avail = await loadTSV('data/availability.tsv', { fresh: true });
-    const openRow = !loadFailed(avail) && avail.find(a =>
-      a.status === 'open' && a.date === date && hhmm(a.time_start) === time);
-    if (openRow) {
-      await sheetsPost('update', 'availability', { status: 'booked', class_id: newId }, { id_field:'id', id_value: openRow.id });
-      invalidateTSV('data/availability.tsv');
-    }
+    if (loadFailed(avail)) { toast("Couldn't check that slot. Nothing was charged; try again.", 'error'); return; }
+    data.slot_id = avail.find(a => a.status === 'open' && a.date === date && hhmm(a.time_start) === time)?.id;
   }
 
-  if (price > 0) {
-    await sheetsPost('insert', 'wallet', {
-      id: 'WL' + Date.now(), student_code: studentCode, type: 'debit', amount: price,
-      reason: `${classTitle || 'Session'}${slot ? ' — ' + slot : ''}`,
-      timestamp: new Date().toISOString(), status: 'confirmed',
-    });
-    invalidateTSV('data/wallet_ledger.tsv');
+  // The database charges the wallet, gives the seat and closes the request together, or does nothing.
+  if (btn) btn.disabled = true;
+  const res = await sheetsPost('confirm_booking', 'bookings', data);
+  if (!res?.ok) {
+    if (btn) btn.disabled = false;
+    toast(`Not confirmed: ${res?.error || 'connection problem'}. Trying again can't charge twice.`, 'error');
+    return;
   }
-
-  await sheetsPost('notify_and_update', 'bookings', {
-    patch: { status: 'confirmed', class_id: classId || '' },
-    student_code: studentCode,
-    subject: 'SitThruSAT — you\'re confirmed',
-    body: `You're confirmed for ${classTitle || 'the class'}${slot ? ` on ${slot}` : ''}.` +
-          `${price > 0 ? ` ₹${price} has been debited from your wallet.` : ''}\n\nSee you there!\n\n— SitThruSAT`,
-  }, { id_field:'id', id_value: id });
-
   settleRow(btn, 'Confirmed ✓', 'booking-badge');
-  invalidateTSV('data/bookings.tsv');
+  ['bookings', 'classes', 'availability', 'wallet_ledger'].forEach(t => invalidateTSV(`data/${t}.tsv`));
   loadWalletRequests();
-  toast('Confirmed.', 'success');
+  toast(Number(res.charged) > 0 ? `Confirmed. ₹${Number(res.charged).toLocaleString('en-IN')} charged.` : 'Confirmed. Nothing to charge.', 'success');
 }
 function declineBooking(id, studentCode, btn) {
   sheetsPost('notify_and_update', 'bookings', {
@@ -1047,8 +1004,9 @@ function openSlotModal(date, label, time) {
           <option value="ALL" selected>All enrolled students</option>
           ${ALL_STUDENTS.map(s => `<option value="${s.code || s.student_code}">${s.name}</option>`).join('')}
         </select></div>
-      <div style="display:flex;gap:8px;margin-top:4px;">
-        <button class="btn btn--primary" onclick="confirmSlot('${date}','${time}')">
+      <label class="text-sm"><input type="checkbox" id="m-charge" checked> Charge their wallets now (untick to add them free)</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+        <button class="btn btn--primary" onclick="confirmSlot('${date}','${time}',this)">
           <i class="ti ti-calendar-plus"></i> Create class
         </button>
         <button class="btn btn--outline" onclick="publishSlot('${date}','${time}')">
@@ -1062,7 +1020,30 @@ function openSlotModal(date, label, time) {
   document.getElementById('slot-modal').style.display = 'flex';
 }
 
-async function confirmSlot(date, time) {
+// Creates the class. The database checks balances, charges, enrols and records who paid in one step.
+// Returns the saved class, or null if nothing was created.
+async function createClass(row, codes, charge, btn) {
+  codes = [...new Set(codes.split(',').map(c => c.trim()).filter(Boolean))];
+  const price = PRICES[row.type] || 0;
+  if (charge && price > 0 && codes.length &&
+      !confirm(`Charge ₹${fmtPrice(price)} each to ${codes.length} student${codes.length === 1 ? '' : 's'}?\n\n${codes.map(nameOfCode).join(', ')}\n\nAnyone short of that is left out of the class.`)) return null;
+  if (btn) btn.disabled = true;
+  const res = await sheetsPost('create_class', 'classes', { class_row: row, student_codes: codes.join(','), charge });
+  if (btn) btn.disabled = false;
+  if (!res?.ok) { toast(`Class not created: ${res?.error || 'connection problem'}.`, 'error'); return null; }
+  invalidateTSV('data/classes.tsv');
+  invalidateTSV('data/wallet_ledger.tsv');
+  const saved = { ...row, cost: String(res.price), student_codes: res.enrolled.join(',') };
+  matrixClasses.push(saved);
+  buildMatrix();
+  toast(`Class created with ${res.enrolled.length} student${res.enrolled.length === 1 ? '' : 's'}.` +
+    (res.charged ? ` ₹${fmtPrice(res.price)} charged to ${res.charged}.` : '') +
+    (res.skipped.length ? ` Left out, balance too low: ${res.skipped.map(nameOfCode).join(', ')}. They can top up and request a spot.` : ''),
+    res.skipped.length ? 'error' : 'success', res.skipped.length ? 12000 : 5000);
+  return saved;
+}
+
+async function confirmSlot(date, time, btn) {
   const type    = document.getElementById('m-type').value;
   const dur     = Number(document.getElementById('m-dur').value);
   const topic   = document.getElementById('m-topic').value;
@@ -1073,7 +1054,6 @@ async function confirmSlot(date, time) {
   const [h, m] = time.split(':').map(Number);
   const endMins = h * 60 + m + dur;
   const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
-  const costMap = { group: PRICES.group, together: PRICES.together, one_on_one: PRICES.one_on_one };
   const specific = picked.filter(p => p !== 'ALL');
   const student_codes = type === 'one_on_one'
     ? specific.join(',')
@@ -1083,20 +1063,17 @@ async function confirmSlot(date, time) {
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {
-    id: 'CLS' + Date.now().toString().slice(-6),
+    id: 'CLS' + Date.now(),
     tutor_email: (Auth.get()?.email || ''),
-    student_codes, title: topic || 'SAT Math Class',
+    title: topic || 'SAT Math Class',
     date, start_time: time, end_time, meet_link: meet,
-    recording_yt_id: '', status: 'scheduled', type, cost: costMap[type] || 0, topic,
+    recording_yt_id: '', type, topic,
     lecture_index: '',
     yt_title: meta.yt_title, yt_description: meta.yt_description, yt_tags: meta.yt_tags, notes: '',
   };
 
-  await sheetsPost('insert', 'classes', data);
-  matrixClasses.push(data);
-  buildMatrix();
+  if (!await createClass(data, student_codes, document.getElementById('m-charge').checked, btn)) return;
   document.getElementById('slot-modal').style.display = 'none';
-  toast('Class created.', 'success');
 }
 
 async function publishSlot(date, time) {
@@ -1163,7 +1140,7 @@ function openEditClassModal(cls) {
         </button>
         <button class="btn btn--ghost" onclick="document.getElementById('slot-modal').style.display='none'">Close</button>
       </div>
-      <p class="text-xs text-muted">Cancelling refunds every enrolled student the class cost and emails them.</p>
+      <p class="text-xs text-muted">Cancelling refunds every student who paid. Nobody is emailed.</p>
     </div>`;
   document.getElementById('slot-modal').style.display = 'flex';
 }
@@ -1194,30 +1171,17 @@ async function saveClassEdit(classId) {
 async function cancelClass(classId) {
   const cls = matrixClasses.find(c => c.id === classId);
   if (!cls) return;
-  if (!confirm(`Cancel "${cls.title}"? Every enrolled student will be refunded ₹${cls.cost} and emailed.`)) return;
+  if (!confirm(`Cancel "${cls.title}"? Students who paid for it get their money back. Nobody is emailed.`)) return;
 
-  await sheetsPost('update', 'classes', { status: 'cancelled' }, { id_field:'id', id_value: classId });
-
-  const codes = (cls.student_codes || '').split(',').map(s => s.trim()).filter(Boolean);
-  const cost = Number(cls.cost) || 0;
-  for (const code of codes) {
-    if (cost > 0) {
-      await sheetsPost('insert', 'wallet', {
-        id: 'WL' + Date.now() + code, student_code: code, type: 'refund', amount: cost,
-        reason: `Refund — ${cls.title} cancelled`, timestamp: new Date().toISOString(), status: 'confirmed',
-      });
-    }
-    await sheetsPost('send_notification', null, {
-      student_code: code,
-      subject: 'SitThruSAT — class cancelled',
-      body: `Your class "${cls.title}" on ${cls.date} has been cancelled.${cost > 0 ? ` ₹${cost} has been refunded to your wallet.` : ''}\n\n— SitThruSAT`,
-    });
-  }
+  const res = await sheetsPost('cancel_class', 'classes', { class_id: classId });
+  if (!res?.ok) { toast(`Not cancelled: ${res?.error || 'connection problem'}.`, 'error'); return; }
+  invalidateTSV('data/classes.tsv');
+  invalidateTSV('data/wallet_ledger.tsv');
 
   matrixClasses = matrixClasses.filter(c => c.id !== classId);
   buildMatrix();
   document.getElementById('slot-modal').style.display = 'none';
-  toast('Class cancelled and refunds issued.', 'success');
+  toast(res.refunded ? `Class cancelled. ₹${Number(res.total).toLocaleString('en-IN')} refunded to ${res.refunded} student${res.refunded === 1 ? '' : 's'}.` : 'Class cancelled. Nobody had paid, so no refunds.', 'success');
 }
 
 function closeModal(e) {
@@ -1307,7 +1271,7 @@ async function loadMockTrends() {
 }
 loadMockTrends();
 
-function createSlot() {
+async function createSlot(btn) {
   const date    = document.getElementById('slot-date').value;
   const time    = document.getElementById('slot-time').value;
   const dur     = Number(document.getElementById('slot-duration').value);
@@ -1321,21 +1285,19 @@ function createSlot() {
   const [h, m] = time.split(':').map(Number);
   const endMins = h * 60 + m + dur;
   const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
-  const costMap = { group: PRICES.group, together: PRICES.together, one_on_one: PRICES.one_on_one };
+  const student_codes = type === 'one_on_one' || students.length
+    ? students.join(',')
+    : ALL_STUDENTS.map(s => s.code || s.student_code).join(',');
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {
-    id: 'CLS' + Date.now().toString().slice(-6),
+    id: 'CLS' + Date.now(),
     tutor_email: (Auth.get()?.email || ''),
-    student_codes: type === 'one_on_one'
-      ? students.join(',')
-      : (students.length ? students.join(',') : ALL_STUDENTS.map(s => s.code || s.student_code).join(',')),
     title: topic || 'SAT Math Class',
     date, start_time: time, end_time,
     meet_link: meet,
     recording_yt_id: '',
-    status: 'scheduled',
-    type, cost: costMap[type] || 0,
+    type,
     topic,
     lecture_index: '',
     yt_title: meta.yt_title,
@@ -1344,13 +1306,7 @@ function createSlot() {
     notes: '',
   };
 
-  if (SHEETS_URL_SET) {
-    sheetsPost('insert', 'classes', data);
-  } else {
-    pendingEnqueue({ type:'create_class', data });
-  }
-  toast(`Class slot created for ${date} at ${time}. YouTube title/tags/description are pre-filled under "Class recording & notes" once it's marked done.`, 'success');
-
+  if (!await createClass(data, student_codes, document.getElementById('slot-charge').checked, btn)) return;
   ['slot-date','slot-topic','slot-meet'].forEach(id => document.getElementById(id).value = '');
 }
 

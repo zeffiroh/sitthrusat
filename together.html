@@ -21,7 +21,7 @@
     /* question | boards, side by side at every width a laptop or tablet has */
     .t-layout { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
     .t-board-pane { position: sticky; top: 12px; }
-    @media (max-width: 600px) { .t-layout { grid-template-columns: 1fr; } .t-board-pane { position: static; } }
+    @media (max-width: 600px) { .t-layout { grid-template-columns: minmax(0,1fr); } .t-board-pane { position: static; } }
     .board-tabs { display:flex; gap:4px; padding:6px; background:var(--paper-2); border-bottom:1px solid var(--border); align-items:center; }
     .board-tab { border:1px solid transparent; background:none; padding:5px 10px; border-radius:var(--r-sm); font-size:12px; color:var(--ink-3); cursor:pointer; }
     .board-tab.active { background:var(--paper); border-color:var(--border); color:var(--ink); font-weight:500; }
@@ -324,7 +324,11 @@ function renderQuestion(idx) {
     return;
   }
   const q = questions[idx];
-  if (!q) { document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">Question not found.</p>'; return; }
+  if (!q) {   // keep the place so later questions still match the tutor's numbering
+    document.getElementById('q-counter').textContent = `${idx+1}/${questions.length}`;
+    document.getElementById('main-area').innerHTML = '<p class="text-muted" style="text-align:center;padding:40px;">This question isn\'t available on your account. Tell your tutor, and stay on this page for the next one.</p>';
+    return;
+  }
 
   if (idx !== currentRenderedIdx) { currentRenderedIdx = idx; questionShownAt = Date.now(); switchScratch(idx); }
 
@@ -509,20 +513,21 @@ async function buildRecap(myScore, myTotal) {
 
   const perfect = lb.filter(r => Number(r.total) > 0 && Number(r.score) === Number(r.total));
 
-  let mostImproved = null;
-  lb.forEach(r => {
-    const hist = responses.filter(x => x.student_code === r.student_code && x.mode !== 'together');
+  // Students can only read their own past answers, so this compares you with yourself.
+  let improved = null;
+  lb.filter(r => r.student_code === userCode).forEach(r => {
+    const hist = responses.filter(x => x.student_code === userCode && x.mode !== 'together');
     if (hist.length < 5) return;
     const histAcc = hist.filter(x => x.correct === '1' || x.correct === 1).length / hist.length;
     const sessAcc = Number(r.score) / Math.max(Number(r.total), 1);
     const delta = sessAcc - histAcc;
-    if (delta > 0 && (!mostImproved || delta > mostImproved.delta)) mostImproved = { name: r.name, delta };
+    if (delta > 0) improved = delta;
   });
 
   const highlightCards = [];
   if (fastest) highlightCards.push({ label:'Fastest correct answer', value:`${nameOf(fastest.student_code)} · ${(Number(fastest.time_ms)/1000).toFixed(1)}s` });
   if (perfect.length) highlightCards.push({ label: perfect.length > 1 ? 'Perfect scores' : 'Perfect score', value: perfect.map(p => p.name).join(', ') });
-  if (mostImproved) highlightCards.push({ label:'Most improved', value:`${mostImproved.name} · +${Math.round(mostImproved.delta*100)}% vs. their average` });
+  if (improved) highlightCards.push({ label:'Your improvement', value:`+${Math.round(improved*100)}% vs. your average` });
   if (lb[0]) highlightCards.push({ label:'Top score', value:`${lb[0].name} · ${lb[0].score}/${lb[0].total}` });
 
   const byStudent = {};
@@ -616,9 +621,11 @@ async function ensureQuestionsLoaded() {
     const quizzes = await loadTSV('data/cohort_quizzes.tsv');
     const quiz    = quizzes.find(q => q.id === session.quiz_id);
     if (!quiz) return;
-    await loadQbankTSVs();
-    const ids = quiz.question_ids.split(',').map(s=>s.trim());
-    questions = selectQuestions({ ids });
+    const loaded = await loadQbankTSVs();
+    const ids = (session.question_ids || quiz.question_ids).split(',').map(s=>s.trim()).filter(Boolean);
+    const found = new Map(selectQuestions({ ids }).map(q => [q.id, q]));
+    // a question this student can't open stays as a gap, so question 3 is question 3 for everyone
+    if (loaded || found.size) questions = ids.map(id => found.get(id));
   } catch(e) {
     console.warn('ensureQuestionsLoaded:', e);
   }

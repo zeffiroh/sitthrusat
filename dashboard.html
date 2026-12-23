@@ -170,9 +170,7 @@ const DOMAIN_META = [
   { key:'psda',          label:'Data analysis',  icon:'ti-chart-bar' },
 ];
 
-const progressCache = getProgressCache();
-
-function domainProgress(domain) {
+function domainProgress(progressCache, domain) {
   let attempts = 0, correct = 0;
   Object.values(progressCache).forEach(v => {
     if (v.domain === domain) {
@@ -183,10 +181,9 @@ function domainProgress(domain) {
   return attempts ? Math.round((correct/attempts)*100) : null;
 }
 
-const progress = getProgressCache();
-
+function renderProgress(progress) {
 document.getElementById('progress-cards').innerHTML = DOMAIN_META.map(d => {
-  const pct = domainProgress(d.key);
+  const pct = domainProgress(progress, d.key);
   const pctLabel = pct !== null ? `${pct}%` : '—';
   const fillCls = pct >= 70 ? 'progress-bar__fill--good' : pct >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak';
   const totalAttempts = Object.values(progress)
@@ -200,7 +197,7 @@ document.getElementById('progress-cards').innerHTML = DOMAIN_META.map(d => {
       <div class="progress-bar">
         <div class="progress-bar__fill ${fillCls}" style="width:${pct || 0}%"></div>
       </div>
-      <div class="progress-card__meta">${pct !== null ? `${Object.values(progress).reduce((s,v)=>s+(parseInt(v.attempts)||0),0)} total attempts` : 'No data yet'}</div>
+      <div class="progress-card__meta">${pct !== null ? `${totalAttempts} attempt${totalAttempts === 1 ? '' : 's'}` : 'No data yet'}</div>
     </div>
   </div>`;
 }).join('');
@@ -263,20 +260,23 @@ if (weakSkills.length) {
 } else {
   pathwayEl.innerHTML = '<p class="text-sm text-muted">Complete a sectional or diagnostic to see your pathway.</p>';
 }
+}
+renderProgress(getProgressCache());
+syncProgress().then(renderProgress);
 
 loadTSV('data/classes.tsv').then(classes => {
-  const mine = classes.filter(c =>
-    c.student_codes.split(',').map(s=>s.trim()).includes(userCode) && c.status !== 'done'
-  ).slice(0,3);
+  const now = new Date();
+  const mine = classes.filter(c => {
+    if (!c.student_codes.split(',').map(s=>s.trim()).includes(userCode)) return false;
+    if (c.status === 'done' || c.status === 'cancelled') return false;
+    const end = new Date(`${c.date}T${c.end_time || c.start_time || '23:59'}:00`);
+    return isNaN(end) || end >= now;
+  }).sort((a, b) => `${a.date}T${a.start_time}`.localeCompare(`${b.date}T${b.start_time}`)).slice(0,3);
 
   const classEl = document.getElementById('class-list');
   if (!mine.length) {
     classEl.innerHTML = '<p class="text-sm text-muted">No upcoming classes. <a href="classes.html">Book one →</a></p>';
-    return;
-  }
-
-  const now = new Date();
-  classEl.innerHTML = mine.map(cls => {
+  } else classEl.innerHTML = mine.map(cls => {
     const start = new Date(`${cls.date}T${cls.start_time}:00`);
     const isLive = now >= start && now <= new Date(`${cls.date}T${cls.end_time}:00`);
     const isSoon = now >= new Date(start - 15*60*1000) && !isLive;
