@@ -51,6 +51,11 @@
     .free-banner__item { display: flex; align-items: center; gap: 6px; }
     .free-banner__item i { color: var(--green); font-size: 14px; }
 
+    .tutor-card { padding: 48px 0; border-bottom: 1px solid var(--border); }
+    .tutor-card__in { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+    .tutor-card__photo { width: 140px; height: 140px; border-radius: var(--r-lg); object-fit: cover; }
+    .tutor-card__text { flex: 1; min-width: 260px; }
+    .tutor-card__video { width: 100%; max-width: 380px; aspect-ratio: 16/9; border: 0; border-radius: var(--r-md); }
     .blog-strip { padding: 48px 0; }
     .blog-post { padding: 16px 0; border-bottom: 1px solid var(--border); }
     .blog-post:last-child { border-bottom: none; }
@@ -112,25 +117,27 @@
       <div class="three-col__item">
         <div class="three-col__num">01</div>
         <h3 class="three-col__title">Lectures</h3>
-        <p class="three-col__desc">Video lessons organised by domain. The library is being recorded now; until then, start with practice and live classes.</p>
+        <p class="three-col__desc">Every topic in order: watch the lesson, read the note, then practise it. Videos are being added one by one.</p>
         <span class="three-col__tags">Algebra · Advanced Math · Geometry · Data Analysis</span>
       </div>
       <div class="three-col__item">
         <div class="three-col__num">02</div>
         <h3 class="three-col__title">Practice</h3>
-        <p class="three-col__desc">Sectionals, mini mocks, and a diagnostic — free and open. Drills, adaptive sets, and full mocks for members. One question bank across everything.</p>
+        <p class="three-col__desc">Sectionals, mini mocks, and a diagnostic — free and open. Add drills, adaptive sets and scored mocks when you want more. One question bank across everything.</p>
         <span class="three-col__tags">Sectionals · mini mocks · drills · adaptive · full mocks</span>
       </div>
       <div class="three-col__item">
         <div class="three-col__num">03</div>
         <h3 class="three-col__title">Classes</h3>
-        <p class="three-col__desc">Live sessions on Google Meet. Recordings uploaded after each class — watchable only by students in that class. Book group, 1:1, or together-tests.</p>
+        <p class="three-col__desc">Live sessions on Google Meet. Recordings uploaded after each class — watchable only by students in that class. Book a free trial, group, 1:1 or together-test.</p>
         <span class="three-col__tags">Group · 1:1 · together-tests · recordings</span>
       </div>
     </div>
   </section>
 
   
+  <section id="tutor-card" class="tutor-card" style="display:none;"></section>
+
   <section class="blog-strip">
     <div class="container">
       <div class="section-label">
@@ -157,6 +164,33 @@
 <script src="app/shared.js"></script>
 <script>
   initNav('index.html');
+
+  (async () => {
+    const t = window.STS_TUTOR || {};
+    if (!t.name) return;
+    const el = document.getElementById('tutor-card');
+    const draw = yt => {
+      el.innerHTML = `<div class="container"><div class="section-label">Your tutor</div><div class="tutor-card__in">
+        ${t.photo ? `<img class="tutor-card__photo" src="${escText(t.photo)}" alt="${escText(t.name)}">` : ''}
+        <div class="tutor-card__text">
+          <h3>${escText(t.name)}</h3>
+          ${t.headline ? `<p style="font-weight:500;">${escText(t.headline)}</p>` : ''}
+          ${t.bio ? `<p style="margin-top:8px;">${escText(t.bio)}</p>` : ''}
+          ${(t.points || []).length ? `<ul style="margin:10px 0 0 18px;font-size:13px;color:var(--ink-2);line-height:1.8;">${t.points.map(x => `<li>${escText(x)}</li>`).join('')}</ul>` : ''}
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <a href="classes.html" class="btn btn--primary btn--sm">Book a class</a>
+            ${/^\d{10,15}$/.test(t.whatsapp || '') ? `<a href="https://wa.me/${t.whatsapp}" target="_blank" rel="noopener" class="btn btn--outline btn--sm"><i class="ti ti-brand-whatsapp"></i> Ask on WhatsApp</a>` : ''}
+          </div>
+        </div>
+        ${yt ? `<iframe class="tutor-card__video" src="https://www.youtube-nocookie.com/embed/${yt}" title="Meet your tutor" allowfullscreen loading="lazy"></iframe>` : ''}
+      </div></div>`;
+      el.style.display = '';
+    };
+    draw('');
+    const intro = (await blanoLectures()).find(l => l.id === 'lec_sat_intro');
+    if (intro?.yt_id) draw(intro.yt_id);
+  })();
+
 
   loadTSV('data/notes.tsv').then(posts => {
     const el = document.getElementById('blog-preview');

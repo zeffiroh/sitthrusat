@@ -68,7 +68,7 @@
     
     .q-choice--selected { border-color: var(--ink); background: var(--paper-2); color: var(--ink); }
     
-    .results-wrap { max-width: 640px; margin: calc(var(--nav-h) + var(--s7)) auto var(--s8); text-align: center; }
+    .results-wrap { max-width: 640px; margin: calc(var(--nav-h) + var(--s7)) auto var(--s8); text-align: center; padding: 0 16px; }
     .results-score { font-size: 56px; font-weight: 500; letter-spacing: -.04em; }
     .results-breakdown { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 32px 0; }
     .results-domain { padding: 16px; border: 1px solid var(--border); border-radius: var(--r-lg); text-align: left; }
@@ -497,8 +497,10 @@ function showResults() {
   const unanswered = total - correct - wrong;
   const pct = Math.round((correct / total) * 100);
 
+  // accuracy counts answered questions only: a skipped question isn't a wrong one
   const byDomain = {};
   questions.forEach((q,i) => {
+    if (answers[i] === undefined || answers[i] === 'skip') return;
     if (!byDomain[q.domain]) byDomain[q.domain] = { total:0, correct:0 };
     byDomain[q.domain].total++;
     if (answers[i]?.correct) byDomain[q.domain].correct++;
@@ -515,12 +517,14 @@ function showResults() {
     </p>
     ${elapsedMs ? `<p class="text-xs text-muted" style="margin-top:4px;">Time taken ${formatDuration(elapsedMs)}</p>` : ''}
 
+    <div id="study-plan"></div>
+
     ${Object.keys(byDomain).length > 1 ? `
     <div class="results-breakdown">
       ${Object.entries(byDomain).map(([d, v]) => `
         <div class="results-domain">
           <div class="results-domain__score">${Math.round((v.correct/v.total)*100)}%</div>
-          <div class="results-domain__label">${DLABELS[d] || d}<br><span style="font-size:10px;">${v.correct}/${v.total}</span></div>
+          <div class="results-domain__label">${DLABELS[d] || d}<br><span style="font-size:10px;">${v.correct} of ${v.total} right</span></div>
           <div class="progress-bar" style="margin-top:8px;">
             <div class="progress-bar__fill ${v.correct/v.total >= .7 ? 'progress-bar__fill--good' : v.correct/v.total >= .55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak'}"
               style="width:${Math.round((v.correct/v.total)*100)}%"></div>
@@ -544,6 +548,55 @@ function showResults() {
       <a href="login.html" class="btn btn--primary btn--sm">Sign in</a>
     </div>` : ''}
   </div>`;
+  if (['diagnostic', 'mini_mock', 'sectional'].includes(MODE)) renderStudyPlan();
+}
+
+// "What to do next": up to three topics, the ones with the most wrong answers first. Each topic is a lesson
+// in data/lecture-plan.tsv, so its note, video and practice are one tap away.
+async function renderStudyPlan() {
+  const lessons = (await loadLessons()).filter(l => l.skills.length);
+  const el = document.getElementById('study-plan');
+  if (!el) return;
+  const answered = questions.map((q, i) => ({ q, a: answers[i] })).filter(({ a }) => a !== undefined && a !== 'skip');
+  const wrap = inner => `<div class="card" style="text-align:left;margin-top:28px;">${inner}</div>`;
+  if (answered.length < 5) {
+    el.innerHTML = wrap(`<h3 style="margin-bottom:6px;">Your study plan</h3><p>Answer at least 5 questions and we'll pick the topics to work on first.</p>`);
+    return;
+  }
+  const topics = new Map();
+  answered.filter(({ a }) => !a.correct).forEach(({ q }) => {
+    const lesson = lessons.find(l => l.skills.includes(q.skill));
+    const key = lesson ? lesson.id : q.skill;
+    const t = topics.get(key) || { lesson, skill: q.skill, domain: q.domain, wrong: 0, total: 0 };
+    t.wrong++;
+    topics.set(key, t);
+  });
+  topics.forEach(t => { t.total = answered.filter(({ q }) => t.lesson ? t.lesson.skills.includes(q.skill) : q.skill === t.skill).length; });
+  const plan = [...topics.values()].sort((x, y) => y.wrong - x.wrong || y.wrong / y.total - x.wrong / x.total).slice(0, 3);
+  const nextClass = `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:16px;">
+      <span class="text-sm text-muted">Want someone to work through this with you?</span>
+      <a href="classes.html" class="btn btn--primary btn--sm">See live classes</a></div>`;
+  if (!plan.length) {
+    el.innerHTML = wrap(`<h3 style="margin-bottom:6px;">Nothing wrong. Nice.</h3><p>Every question you answered was right. Try the full mock next: it gets harder as you do well.</p>
+      <a href="test.html?mode=mock" class="btn btn--primary btn--sm" style="margin-top:12px;">Open the full mock</a>`);
+    return;
+  }
+  el.innerHTML = wrap(`<h3 style="margin-bottom:4px;">Your study plan</h3>
+    <p style="margin-bottom:6px;">Start with ${plan.length === 1 ? 'this topic' : `these ${plan.length} topics, in this order`}.</p>
+    ${plan.map((t, i) => `
+      <div style="display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--border);">
+        <div style="font-size:18px;font-weight:500;width:18px;">${i + 1}</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:500;">${t.lesson ? t.lesson.title : skillLabel(t.skill)}</div>
+          <div class="text-sm text-muted">${t.wrong} of ${t.total} wrong</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            ${t.lesson?.yt_id ? `<a href="lectures.html?highlight=${t.lesson.id}" class="btn btn--primary btn--sm">Watch</a>` : ''}
+            ${t.lesson ? `<a href="post.html?id=${t.lesson.note}" class="btn btn--outline btn--sm">Read the note</a>` : ''}
+            <a href="${practiceLink(t.domain, t.skill)}" class="btn btn--outline btn--sm">Practise</a>
+          </div>
+        </div>
+      </div>`).join('')}
+    ${nextClass}`);
 }
 
 init();

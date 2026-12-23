@@ -199,30 +199,7 @@ function showSection(id) {
 
 const DOMAIN_ICONS = { algebra:'ti-math-function', advanced_math:'ti-chart-line', geometry:'ti-triangle', psda:'ti-chart-bar' };
 const DOMAIN_LABELS = { algebra:'Algebra', advanced_math:'Advanced math', geometry:'Geometry', psda:'Data analysis' };
-const SKILL_LABELS = {
-  linear_eq_1var:'Linear equations (one variable)', linear_eq_2var:'Linear equations (two variables)',
-  linear_func:'Linear functions', linear_ineq:'Linear inequalities',
-  linear_models:'Linear models', linear_word:'Linear word problems',
-  systems_linear:'Systems of linear equations', systems_ineq:'Systems of inequalities',
-  abs_value:'Absolute value',
-  equiv_expr:'Equivalent expressions', func_notation:'Function notation',
-  func_transform:'Function transformations', nonlinear_functions:'Nonlinear functions',
-  quadratic_eq:'Quadratic equations', quadratic_func:'Quadratic functions',
-  poly_func:'Polynomial functions', poly_zeros:'Polynomial zeros',
-  exp_func:'Exponential functions', radical_eq:'Radical equations',
-  rational_eq:'Rational equations', rational_expr:'Rational expressions',
-  rational_exponents:'Rational exponents', complex_nums:'Complex numbers',
-  systems_nonlinear:'Nonlinear systems',
-  area_volume:'Area & volume', circles:'Circles', circles_eq:'Equations of circles',
-  coord_geo:'Coordinate geometry', lines_angles:'Lines & angles',
-  right_triangles:'Right triangles', triangles:'Triangles',
-  trig_basic:'Trigonometry', trig_advanced:'Advanced trigonometry',
-  ratios_rates:'Ratios & rates', percentages:'Percentages', unit_conv:'Unit conversion',
-  one_var_stats:'One-variable statistics', two_var_data:'Two-variable data',
-  two_way_tables:'Two-way tables', probability:'Probability',
-  scatterplots:'Scatterplots', stat_inference:'Statistical inference',
-  weighted_avg:'Weighted averages',
-};
+const SKILL_LABELS = window.STS_SKILL_LABELS;
 
 function pctColour(p) { return p >= 70 ? 'var(--green)' : p >= 55 ? 'var(--amber)' : 'var(--red)'; }
 function pctFillCls(p) { return p >= 70 ? 'progress-bar__fill--good' : p >= 55 ? 'progress-bar__fill--ok' : 'progress-bar__fill--weak'; }
@@ -317,11 +294,11 @@ function renderOverview() {
   const skills = all.filter(s => Number(s.attempts) >= MIN_ATTEMPTS);
   const sorted = [...skills].sort((a,b) => (Number(a.correct)/Number(a.attempts)) - (Number(b.correct)/Number(b.attempts)));
   const weak   = sorted.slice(0,4);
-  const strong = sorted.slice(-4).reverse();
+  const strong = sorted.filter(s => !weak.includes(s) && Number(s.correct) / Number(s.attempts) >= 0.55).slice(-4).reverse();
 
   const emptyMsg = buildSkillEmptyMessage(all, MIN_ATTEMPTS);
   document.getElementById('weak-skills').innerHTML   = renderSkillRows(weak, true, emptyMsg);
-  document.getElementById('strong-skills').innerHTML = renderSkillRows(strong, false, emptyMsg);
+  document.getElementById('strong-skills').innerHTML = renderSkillRows(strong, false, skills.length ? 'Nothing here yet. A skill moves here once it is out of your weakest four and above 55%.' : emptyMsg);
 }
 
 function buildSkillEmptyMessage(all, min) {

@@ -84,6 +84,15 @@
   }
   const mergeRows = (tbl, match, patch) => rpc('rec_merge', { p_tbl: tbl, p_match: strRow(match), p_patch: strRow(patch) });
 
+  // Students write these rows, and pages put them into HTML (some inside onclick="..."), so make them
+  // harmless on the way in: free text is escaped, everything else loses quotes and angle brackets.
+  const STUDENT_WRITTEN = new Set(['support_messages', 'bookings', 'responses', 'progress_snapshots', 'together_answers', 'cohort_results', 'duels']);
+  const FREE_TEXT = new Set(['message', 'reason', 'notes']);
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const safeRow = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k,
+    FREE_TEXT.has(k) ? str(v).replace(/[&<>"']/g, c => ESC[c])
+      : /name$/.test(k) ? str(v).replace(/[<>"`]/g, '') : str(v).replace(/[<>"'`\\]/g, '')]));
+
   // ── session ──
   const getUser = () => { try { return JSON.parse(localStorage.getItem('sts_user')); } catch { return null; } };
   async function loadMe() {
@@ -102,7 +111,7 @@
     if (sheet === 'together_poll') {
       const sid = q.session_id || '', idx = q.question_idx || '0';
       const [sess, answers, wb] = await Promise.all([
-        recRows('together_sessions', { id: sid }), recRows('together_answers', { session_id: sid }),
+        recRows('together_sessions', { id: sid }), recRows('together_answers', { session_id: sid }).then(a => a.map(safeRow)),
         recRows('whiteboards', { session_id: sid, question_idx: idx })]);
       return ok({ session: sess[0] || null, answers, whiteboard: wb[0] || null });
     }
@@ -112,7 +121,7 @@
         .map(p => ({ code: p.code, name: p.name, email: p.email, tier: 'student', enrolled_since: str(p.created_at).slice(0, 10) }));
       else rows = (await rpc('directory')).map(p => ({ code: p.code, name: p.name, tier: 'student', enrolled_since: str(p.enrolled_since) }));
       rows = rows.filter(r => Object.entries(filters).every(([k, v]) => !v || str(r[k]).toLowerCase() === v.toLowerCase()));
-      return ok({ sheet, rows: rows.map(strRow), count: rows.length });
+      return ok({ sheet, rows: rows.map(r => safeRow(strRow(r))), count: rows.length });
     }
     if (sheet === 'wallet') {
       const code = filters.student_code;
@@ -121,7 +130,7 @@
       const rows = led.map(l => strRow({ id: 'WL' + l.id, student_code: l.profiles.code, type: l.kind, amount: l.amount,
         reason: l.reason, payment_ref: l.payment_ref, timestamp: new Date(l.created_at).toISOString(), status: 'confirmed' }));
       // approved requests already have their own ledger row, so listing them too would count the money twice
-      const pend = (await recRows('wallet_requests', code ? { student_code: code } : {})).filter(r => r.status !== 'confirmed');
+      const pend = (await recRows('wallet_requests', code ? { student_code: code } : {})).filter(r => r.status !== 'confirmed').map(safeRow);
       return ok({ sheet, rows: [...rows, ...pend], count: rows.length + pend.length });
     }
     if (sheet === 'classes' && !tutor && u) {
@@ -135,7 +144,7 @@
       rows = rows.filter(r => Object.entries(filters).every(([k, v]) => !v || str(r[k]) === v));
       return ok({ sheet, rows, count: rows.length });
     }
-    const rows = await recRows(sheet, filters);
+    const rows = (await recRows(sheet, filters)).map(r => STUDENT_WRITTEN.has(sheet) ? safeRow(r) : r);
     return ok({ sheet, rows, count: rows.length });
   }
 
@@ -165,7 +174,7 @@
       return ok({});
     }
     if (action === 'create_razorpay_order' || action === 'verify_razorpay_payment')
-      return fail('Top-ups are made on the payment page now (credits arrive within ~5 minutes).');
+      return fail('Top-ups are made on the payment page now (credits usually arrive within minutes).');
 
     if (action === 'spend') {
       const bal = await rpc('purchase', { p_item: String(data.item) });
@@ -174,6 +183,7 @@
     if (action === 'cancel_spot') {
       return ok({ refund: Number(await rpc('cancel_spot', { p_class: str(data.class_id) })) || 0 });
     }
+    if (action === 'book_class') return ok(await rpc('book_class', { p_class: str(data.class_id) }));
     if (action === 'confirm_booking')
       return ok(await rpc('confirm_booking', { p_booking: str(data.booking_id), p_class: data.class_row ? strRow(data.class_row) : null, p_slot: data.slot_id || null }));
     if (action === 'create_class')
@@ -305,6 +315,9 @@
     } catch (e) { console.warn('loadPacks:', e.message); return []; }
   }
 
+  // Forget which packs this account can open: call after a purchase, then load the questions again.
+  const resetPacks = () => { delete packCache._keys; };
+
   // Tutor edits from tutor-content.html (table cms_content). RLS returns only rows the caller
   // may read, so paid questions reach owners only. Each row: { id, access, hidden, data }.
   const cmsCache = {};
@@ -325,5 +338,5 @@
     return [...byId.values()];
   }
 
-  window.NeonShim = { handle, rpc, rest, signOut: signOutNeon, openVault, loadPacks, token, cmsRows, applyCms };
+  window.NeonShim = { handle, rpc, rest, signOut: signOutNeon, openVault, loadPacks, resetPacks, token, cmsRows, applyCms };
 })();

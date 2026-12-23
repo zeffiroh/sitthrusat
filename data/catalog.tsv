@@ -1,4 +1,5 @@
 id	kind	title	price	parent	source	starts_at	capacity	active	repeatable	access_hours
+trial	class	Free trial class	0				8	1	1	
 group	class	Group class	999				8	1	1	
 together	class	Together test (seat + 24h question access)	799					1	1	24
 one_on_one	class	One-on-one session	2500					1	1	

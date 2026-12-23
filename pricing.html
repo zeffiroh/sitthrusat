@@ -34,6 +34,11 @@
     .cost-table__sub   { font-size: 11px; color: var(--ink-3); }
     .cost-table__price { font-size: 16px; font-weight: 600; white-space: nowrap; }
     .cost-table__psub  { font-size: 10px; color: var(--ink-4); }
+    @media (max-width: 600px) {   /* keep the price and Buy button on screen */
+      .cost-table { display: table; }
+      .cost-table th:nth-child(2), .cost-table td:nth-child(2) { display: none; }
+      .cost-table th, .cost-table td { padding-left: 4px; padding-right: 4px; white-space: normal; }
+    }
 
   </style>
 </head>
@@ -67,7 +72,7 @@
             <th>Item</th>
             <th>What it is</th>
             <th style="text-align:right;">Price</th>
-            <th>Tier</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -75,37 +80,43 @@
             <td><div class="cost-table__name">Practice quizzes & games</div><div class="cost-table__sub">Untimed · instant feedback · unlimited</div></td>
             <td><span class="text-sm text-muted">After sign-in</span></td>
             <td style="text-align:right;"><div class="cost-table__price">Free</div></td>
-            <td><span class="badge badge--student">Student</span></td>
+            <td><a href="practice.html" class="btn btn--outline btn--sm">Practise</a></td>
           </tr>
           <tr>
             <td><div class="cost-table__name">Full mock</div><div class="cost-table__sub">44 questions · adaptive · timed · Bluebook format</div></td>
             <td><span class="text-sm text-muted">Per attempt</span></td>
             <td style="text-align:right;"><div class="cost-table__price" data-price="mock"></div><div class="cost-table__psub">per attempt</div></td>
-            <td><span class="badge badge--paid">Member</span></td>
+            <td><a href="test.html?mode=mock" class="btn btn--primary btn--sm">Take one</a></td>
           </tr>
           <tr>
             <td><div class="cost-table__name">Drills & adaptive sets</div><div class="cost-table__sub">Skill-targeted · unlimited runs</div></td>
             <td><span class="text-sm text-muted">One-time wallet debit</span></td>
             <td style="text-align:right;"><div class="cost-table__price" data-price="drills"></div><div class="cost-table__psub">one-time</div></td>
-            <td><span class="badge badge--paid">Member</span></td>
+            <td id="buy-drills"><button class="btn btn--primary btn--sm" onclick="buyDrills()">Buy</button></td>
+          </tr>
+          <tr>
+            <td><div class="cost-table__name">Free trial class</div><div class="cost-table__sub">Live · up to 8 students</div></td>
+            <td><span class="text-sm text-muted">One per student</span></td>
+            <td style="text-align:right;"><div class="cost-table__price">Free</div></td>
+            <td><a href="classes.html" class="btn btn--primary btn--sm">Book</a></td>
           </tr>
           <tr>
             <td><div class="cost-table__name">Group class</div><div class="cost-table__sub">Live · 60–90 min · up to 8 students</div></td>
             <td><span class="text-sm text-muted">Per session, includes recording</span></td>
             <td style="text-align:right;"><div class="cost-table__price" data-price="group"></div><div class="cost-table__psub">per session</div></td>
-            <td><span class="badge badge--paid">Member</span></td>
+            <td><a href="classes.html" class="btn btn--primary btn--sm">Book</a></td>
           </tr>
           <tr>
             <td><div class="cost-table__name">Together-test</div><div class="cost-table__sub">Tutor-run · synced · group</div></td>
             <td><span class="text-sm text-muted">Per session</span></td>
             <td style="text-align:right;"><div class="cost-table__price" data-price="together"></div><div class="cost-table__psub">per session</div></td>
-            <td><span class="badge badge--paid">Member</span></td>
+            <td><a href="classes.html" class="btn btn--primary btn--sm">Book</a></td>
           </tr>
           <tr>
             <td><div class="cost-table__name">1:1 session</div><div class="cost-table__sub">Private · 45–60 min · with your tutor</div></td>
             <td><span class="text-sm text-muted">Per session, includes recording</span></td>
             <td style="text-align:right;"><div class="cost-table__price" data-price="one_on_one"></div><div class="cost-table__psub">per session</div></td>
-            <td><span class="badge badge--paid">Member</span></td>
+            <td><a href="classes.html" class="btn btn--primary btn--sm">Book</a></td>
           </tr>
         </tbody>
       </table>
@@ -113,7 +124,7 @@
             <div class="section-label" style="margin-bottom:14px;">Recharge your wallet</div>
       <div style="margin-bottom:28px;padding:20px 24px;border:1px solid var(--border);border-radius:var(--r-lg);">
         <p class="text-sm text-muted" style="margin-bottom:14px;">
-          Everything above is charged from one wallet balance, each at the price listed in the table.
+          Top up first, then buy anything above. Each item is charged from your wallet at the price listed.
           Top up any amount you like — there are no fixed packs.
         </p>
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
@@ -140,8 +151,17 @@
 <script>
 initNav('');
 
+async function buyDrills() {
+  if (!await buyItem('drills', 'drills and adaptive sets', 'One-time payment. Yours to keep.')) return;
+  toast('Unlocked. Taking you to your drills…', 'success');
+  setTimeout(() => { location.href = 'practice.html#drills-section'; }, 900);
+}
+
 (async () => {
   if (!Auth.get()?.code) return;
+  refreshMe().then(() => {
+    if (Auth.isPaid()) document.getElementById('buy-drills').innerHTML = '<a href="practice.html#drills-section" class="btn btn--outline btn--sm">Owned</a>';
+  });
   const el = document.getElementById('pricing-balance');
   if (!el) return;
   const balance = await getWalletBalance();

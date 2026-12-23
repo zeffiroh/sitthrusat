@@ -103,6 +103,10 @@
                 <div class="card card--flat" style="margin-top:12px;padding:14px;">
           <div class="section-label" style="margin-bottom:10px;">Session rates</div>
           <div class="slot-item">
+            <div><div class="slot-item__title">Trial class</div><div class="slot-item__meta">One per student</div></div>
+            <div style="text-align:right;"><div class="slot-item__price">Free</div></div>
+          </div>
+          <div class="slot-item">
             <div><div class="slot-item__title">Group class</div><div class="slot-item__meta">Up to 8 students</div></div>
             <div style="text-align:right;"><div class="slot-item__price" data-price="group"></div><div class="slot-item__psub">per session</div></div>
           </div>
@@ -132,8 +136,8 @@ const userCode = user?.code || '';
 const isPaid = Auth.isPaid();
 const isStudent = Auth.isStudent();
 
-const TYPE_LABELS = { group:'Group', one_on_one:'1:1', together:'Together-test' };
-const TYPE_BADGE  = { group:'badge--student', one_on_one:'badge--paid', together:'badge--warning' };
+const TYPE_LABELS = { trial:'Free trial', group:'Group', one_on_one:'1:1', together:'Together-test' };
+const TYPE_BADGE  = { trial:'badge--free', group:'badge--student', one_on_one:'badge--paid', together:'badge--warning' };
 
 function isEnrolled(cls) {
   return cls.student_codes.split(',').map(s=>s.trim()).includes(userCode);
@@ -171,6 +175,11 @@ function renderUpcoming(classes) {
     })
     .sort((a, b) => `${a.date}T${a.start_time}`.localeCompare(`${b.date}T${b.start_time}`));
 
+  if (!user) {
+    el.innerHTML = `<p class="text-muted">Class times are shown once you sign in. An account is free, and so is your first trial class when one is scheduled.</p>
+      <a href="login.html?action=signup" class="btn btn--primary btn--sm" style="margin-top:12px;">Create a free account</a>`;
+    return;
+  }
   if (!upcoming.length) {
     el.innerHTML = '<p class="text-muted">No upcoming classes scheduled.</p>';
     return;
@@ -187,8 +196,10 @@ function renderUpcoming(classes) {
       ? `<a href="login.html" class="btn btn--outline btn--sm">Sign in to join</a>`
       : !enrolled && isFull(cls)
       ? '<span class="badge badge--warning">Full</span>'
+      : !enrolled && (cls.type === 'one_on_one' || status === 'live')
+      ? `<span class="text-muted text-sm">${status === 'live' ? 'Already started' : 'Private'}</span>`
       : !enrolled
-      ? `<button class="btn btn--outline btn--sm" onclick="requestJoin('${cls.id}')">Request spot</button>`
+      ? bookButton(cls)
       : openSession
       ? `<a href="together.html?session=${encodeURIComponent(openSession)}" class="btn btn--success btn--sm"><i class="ti ti-player-play"></i> Join test</a>`
       : status === 'live' || status === 'soon'
@@ -335,7 +346,7 @@ function renderWeek() {
   if (!el) return;
 
   const today = localDate();
-  const days = Array.from({ length: 7 }, (_, i) => {
+  const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return { date: localDate(d), label: d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) };
@@ -358,14 +369,13 @@ function renderWeek() {
 
     const classRows = classes.map(cls => {
       const mine = isEnrolled(cls);
-      const cost = Number(cls.cost) || 0;
       let action;
       if (mine)                        action = '<span class="badge badge--success">You’re in</span>';
       else if (cls.type === 'one_on_one') action = '<span class="text-xs text-muted">Private</span>';
       else if (isFull(cls))               action = '<span class="badge badge--warning">Full</span>';
       else if (joinPending.has(cls.id))   action = '<span class="badge badge--warning">Requested</span>';
-      else action = `<div class="slot-item__price">₹ ${cost.toLocaleString('en-IN')}</div>
-             <button onclick="requestJoin('${cls.id}',this)" class="btn btn--outline btn--sm" style="margin-top:6px;">Request spot</button>`;
+      else action = `
+             ${bookButton(cls)}`;
       return `
       <div class="slot-item">
         <div>
@@ -401,7 +411,7 @@ function renderWeek() {
       </div>`;
   }).join('');
 
-  el.innerHTML = html || `<p class="text-sm text-muted">Nothing scheduled and no open slots this week. Your tutor publishes open slots from their dashboard — check back, or message them.</p>`;
+  el.innerHTML = html || `<p class="text-sm text-muted">Nothing scheduled and no open slots in the next two weeks. Your tutor publishes open slots from their dashboard — check back, or message them.</p>`;
 }
 
 function requestSlot(classType, slot, btn) {
@@ -412,7 +422,7 @@ function requestSlot(classType, slot, btn) {
 }
 
 // Group classes hold 8 (data/catalog.tsv); the database refuses a ninth.
-const isFull = cls => cls.type === 'group' && Number(cls.enrolled_count) >= 8;
+const isFull = cls => ['group', 'trial'].includes(cls.type) && Number(cls.enrolled_count) >= 8;
 
 async function selfCancel(classId) {
   const cls = ALL_CLASSES.find(c => c.id === classId);
@@ -430,6 +440,40 @@ async function selfCancel(classId) {
   toast(res.refund > 0 ? 'Cancelled — refund sent to your tutor to approve.' : 'Cancelled.', 'success');
   renderUpcoming(ALL_CLASSES);
   renderBookingPanel();
+}
+
+const bookButton = cls => {
+  const cost = Number(cls.cost) || 0;
+  return `<button class="btn btn--primary btn--sm" onclick="bookClass('${cls.id}',this)">${cost ? `Book · ₹${cost.toLocaleString('en-IN')}` : 'Book free'}</button>`;
+};
+
+// Books and pays in one step. The database checks the price, balance and free seats.
+async function bookClass(classId, btn) {
+  const cls = ALL_CLASSES.find(c => c.id === classId);
+  if (!cls) return;
+  const cost = Number(cls.cost) || 0;
+  btn.disabled = true;
+  try {
+    invalidateTSV('data/wallet_ledger.tsv');
+    const balance = await getWalletBalance();
+    if (balance < cost) {
+      if (await uiConfirm({ title: `This class costs ₹${fmtPrice(cost)}`, body: `Your balance is ₹${fmtPrice(balance)}. Top up at least ₹${fmtPrice(cost - balance)}, then book.`, okLabel: 'Top up wallet' })) openRecharge();
+      return;
+    }
+    if (!await uiConfirm({ title: `Book ${escText(cls.title)}?`,
+      body: `${formatDate(cls.date, cls.start_time)}\n${cost ? `₹${fmtPrice(cost)} will be taken from your wallet.` : 'This class is free.'}\nYou can cancel any time before it starts.`,
+      okLabel: cost ? `Pay ₹${fmtPrice(cost)}` : 'Book my seat' })) return;
+    const res = await sheetsPost('book_class', 'classes', { class_id: classId });
+    if (!res?.ok) {
+      // database not updated yet (db/2026-12-23-instant-booking.sql): ask the tutor instead, as before
+      if (/could not find the function|schema cache/i.test(res?.error || '')) { requestJoin(classId, btn); return; }
+      toast(`Not booked: ${res?.error || 'connection problem'}.`, 'error', 7000);
+      return;
+    }
+    toast('Booked. The Join button appears here 15 minutes before class.', 'success', 6000);
+    ['classes', 'wallet_ledger', 'bookings'].forEach(t => invalidateTSV(`data/${t}.tsv`));
+    await loadClasses();
+  } finally { if (btn.textContent !== 'Requested') btn.disabled = false; }
 }
 
 function requestJoin(classId, btn) {

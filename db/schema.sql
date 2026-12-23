@@ -253,6 +253,41 @@ BEGIN
   RETURN jsonb_build_object('class_id', cid, 'charged', price, 'balance', bal - price);
 END $$;
 
+-- A student books a seat in a scheduled group, together or trial class: balance check, charge and seat
+-- happen together or not at all. The price comes from the class row. One free trial per student.
+CREATE OR REPLACE FUNCTION book_class(p_class text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE uid text := auth.user_id(); me text := my_code(); cl jsonb; codes text[]; price numeric; bal numeric;
+BEGIN
+  IF me IS NULL OR is_tutor() THEN RAISE EXCEPTION 'sign in as a student to book'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext(uid));
+  SELECT data INTO cl FROM records WHERE tbl = 'classes' AND id = p_class FOR UPDATE;
+  IF cl IS NULL OR cl->>'status' IS DISTINCT FROM 'scheduled' OR coalesce(cl->>'type', '') NOT IN ('group', 'together', 'trial')
+    THEN RAISE EXCEPTION 'that class is not open for booking'; END IF;
+  IF ((cl->>'date') || ' ' || (cl->>'start_time'))::timestamp AT TIME ZONE 'Asia/Kolkata' <= now() THEN RAISE EXCEPTION 'that class has already started'; END IF;
+  SELECT coalesce(array_agg(trim(c)), '{}') INTO codes FROM unnest(string_to_array(coalesce(cl->>'student_codes', ''), ',')) c WHERE trim(c) <> '';
+  IF me = ANY (codes) THEN RAISE EXCEPTION 'you already have a seat in this class'; END IF;
+  IF cardinality(codes) >= (SELECT c.capacity FROM catalog c WHERE c.id = cl->>'type') THEN RAISE EXCEPTION 'that class is full'; END IF;
+  IF cl->>'type' = 'trial' AND EXISTS (SELECT 1 FROM records r WHERE r.tbl = 'classes' AND r.data->>'type' = 'trial'
+       AND coalesce(r.data->>'status', '') <> 'cancelled' AND me = ANY (string_to_array(replace(coalesce(r.data->>'student_codes', ''), ' ', ''), ',')))
+    THEN RAISE EXCEPTION 'you have already had your free trial class'; END IF;
+
+  -- a class with no price saved is refused, never given away
+  price := nullif(cl->>'cost', '')::numeric;
+  IF price IS NULL THEN RAISE EXCEPTION 'this class has no price yet; message your tutor'; END IF;
+  bal := balance();
+  IF price > 0 THEN
+    IF bal < price THEN RAISE EXCEPTION 'insufficient credits'; END IF;
+    INSERT INTO wallet_ledger(user_id, kind, amount, reason) VALUES (uid, 'debit', price,
+      left(coalesce(nullif(cl->>'title', ''), 'Class') || ' — ' || coalesce(cl->>'date', ''), 200));
+    cl := cl || jsonb_build_object('paid', coalesce(cl->'paid', '{}'::jsonb) || jsonb_build_object(me, price));
+  END IF;
+  UPDATE records SET data = cl || jsonb_build_object('student_codes', array_to_string(codes || me, ',')), updated_at = now() WHERE tbl = 'classes' AND id = p_class;
+  -- an older request for the same class is now settled
+  UPDATE records SET data = data || '{"status":"confirmed"}'::jsonb, updated_at = now()
+    WHERE tbl = 'bookings' AND data->>'student_code' = me AND data->>'class_id' = p_class AND data->>'status' = 'pending';
+  RETURN jsonb_build_object('class_id', p_class, 'charged', price, 'balance', bal - price);
+END $$;
+
 -- Tutor creates a class and enrols students, all or nothing. With p_charge, each student pays the catalog
 -- price; anyone short of it is left out and returned in "skipped". Without it they are added free.
 -- The class keeps its price either way, so later join requests are charged.
@@ -423,7 +458,7 @@ GRANT USAGE ON SEQUENCE attempts_id_seq, records_seq_seq TO authenticated;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION is_tutor(), balance(), has_access(text), create_profile(text,text), purchase(text), get_key(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION has_access(text) TO anonymous;
-GRANT EXECUTE ON FUNCTION my_code(), can_read(text,jsonb), can_write(text,jsonb), directory(), tutor_credit(text,numeric,text,text), tutor_grant(text,text), rec_merge(text,jsonb,jsonb), me(), my_keys(), class_list(), cancel_spot(text), set_my_name(text), confirm_booking(text,jsonb,text), cancel_class(text), create_class(jsonb,text,boolean), settle_request(text,text,numeric) TO authenticated;
+GRANT EXECUTE ON FUNCTION my_code(), can_read(text,jsonb), can_write(text,jsonb), directory(), tutor_credit(text,numeric,text,text), tutor_grant(text,text), rec_merge(text,jsonb,jsonb), me(), my_keys(), class_list(), cancel_spot(text), set_my_name(text), confirm_booking(text,jsonb,text), cancel_class(text), create_class(jsonb,text,boolean), settle_request(text,text,numeric), book_class(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION can_read(text,jsonb), can_write(text,jsonb) TO anonymous;
 
 -- In-site content editor (tutor-content.html). Idempotent; run once in the Neon SQL editor.

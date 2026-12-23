@@ -469,9 +469,6 @@ async function init() {
   if (Auth.isGuest()) {
     startBtn.disabled = true;
     gateNote.innerHTML = `<a href="login.html">Sign in</a> to sit a scored mock. Practice runs are open to everyone.`;
-  } else if (!Auth.isPaid()) {
-    startBtn.disabled = true;
-    gateNote.innerHTML = `Add credit to your wallet to sit a scored mock — <a href="#" onclick="openRecharge();return false;">top up</a>. Practice runs are free.`;
   } else {
     const bal = await getWalletBalance();
     if (bal < MOCK_COST) {
@@ -543,19 +540,14 @@ function resumeMock() {
 }
 
 async function startMock(mode) {
-  MOCK_MODE = mode;
-  clearProgress();
 
   if (mode === 'test') {
-    if (!Auth.isPaid()) { toast('A scored mock needs wallet credit.', 'error'); return; }
-    const bal = await getWalletBalance();
-    if (bal < MOCK_COST) {
-      toast(`Balance ₹${bal} — a mock costs ₹${MOCK_COST}. Top up to continue.`, 'error');
-      openRecharge();
-      return;
-    }
-    debitWallet(MOCK_COST, 'Full mock attempt');
+    // Pay first, then load the paid questions that the purchase unlocks.
+    if (!await buyItem('mock', 'one full mock', 'The clock starts straight away: 2 modules of 35 minutes.')) return;
+    if (!await loadQbankTSVs()) toast('Some questions could not load. Your mock uses the ones that did.', 'error');
   }
+  MOCK_MODE = mode;
+  clearProgress();
 
   mockAttemptId = 'MOCK' + Date.now();
   mockSeed = Math.floor(Math.random() * 1e9);

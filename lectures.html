@@ -61,7 +61,7 @@
 
     <div style="margin-bottom:8px;">
       <h2>Lectures</h2>
-      <p>Video lessons by domain. Some are free. Unlock the rest with a membership.</p>
+      <p>Every SAT Math topic, in the order to learn it: watch, read the note, then practise. Videos are being added one by one.</p>
     </div>
 
         <div class="filter-bar">
@@ -70,6 +70,7 @@
       <button class="filter-pill" data-domain="advanced_math">Advanced math</button>
       <button class="filter-pill" data-domain="geometry">Geometry</button>
       <button class="filter-pill" data-domain="psda">Data analysis</button>
+      <button class="filter-pill" data-domain="strategy">Strategy</button>
       <div style="flex:1"></div>
       <select class="select" id="tier-filter" aria-label="Filter lectures by access level" style="width:auto;padding:6px 12px;font-size:12px;">
         <option value="all">All levels</option>
@@ -94,6 +95,7 @@ const DOMAIN_LABELS = {
   advanced_math: 'Advanced math',
   geometry: 'Geometry',
   psda: 'Data analysis',
+  strategy: 'Test strategy',
 };
 
 let allLectures = [];
@@ -141,7 +143,7 @@ function renderLecture(lec) {
   const thumb = canWatch && lec.yt_id
     ? `<iframe src="https://www.youtube.com/embed/${lec.yt_id}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe>`
     : canWatch
-    ? `<div class="lock-overlay"><span>Video coming soon</span></div>`
+    ? `<div class="lock-overlay"><span>Video coming soon</span><span style="font-size:12px;">The note and practice are ready now</span></div>`
     : `<div class="lock-overlay">
         <i class="ti ti-lock"></i>
         <span>${lec.min_tier === 'paid' ? 'Members only' : 'Sign in to watch'}</span>
@@ -154,7 +156,7 @@ function renderLecture(lec) {
 
   return `
   <div class="lecture-card-wrap card card--hover${watched ? ' is-watched' : ''}" id="lec-${lec.id}"
-       onclick="markWatched('${lec.id}')" role="button" tabindex="0"
+       ${canWatch && lec.yt_id ? `onclick="markWatched('${lec.id}')"` : ''} role="button" tabindex="0"
        aria-label="${watched ? 'Watched: ' : ''}${lec.title}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
     <div class="lecture-card__thumb" style="position:relative;width:100%;padding-bottom:56.25%;background:var(--ink);border-radius:var(--r-md);overflow:hidden;">
       ${thumb}
@@ -167,10 +169,13 @@ function renderLecture(lec) {
       <div class="lecture-card__meta text-muted">
         ${lec.syllabus_order ? `<span>#${lec.syllabus_order}</span><span>·</span>` : ''}
         <span>${DOMAIN_LABELS[lec.domain] || lec.domain}</span>
-        <span>·</span>
-        <span><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px;"></i> ${lec.duration_min} min</span>
+        ${lec.duration_min ? `<span><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px;"></i> ${lec.duration_min} min</span>` : ''}
       </div>
       <p class="text-sm text-muted" style="margin-top:6px;line-height:1.5;">${lec.summary}</p>
+      <div style="display:flex;gap:8px;margin-top:10px;" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">
+        ${lec.note ? `<a href="post.html?id=${lec.note}" class="btn btn--outline btn--sm">Read</a>` : ''}
+        ${lec.domain !== 'strategy' ? `<a href="${practiceLink(lec.domain, lec.skill)}" class="btn btn--outline btn--sm">Practise</a>` : ''}
+      </div>
     </div>
   </div>`;
 }
@@ -263,8 +268,8 @@ if (linkedDomain && DOMAIN_LABELS[linkedDomain]) {
   document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.domain === linkedDomain));
 }
 
-loadTSV('data/lectures.tsv').then(data => {
-  allLectures = data;
+Promise.all([loadTSV('data/lectures.tsv'), loadLessons()]).then(([data, lessons]) => {
+  allLectures = [...lessons.map(l => ({ ...l, min_tier: 'guest', duration_min: '', syllabus_order: l.order === '99' ? '' : l.order })), ...data];
   render();
   if (highlightId) {
     const card = document.getElementById('lec-' + highlightId);

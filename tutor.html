@@ -160,13 +160,14 @@
 
             <div class="section-card tutor-full">
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;">
-          <div class="section-label" style="margin-bottom:0;" id="matrix-week-label">Availability — next 7 days</div>
+          <div class="section-label" style="margin-bottom:0;" id="matrix-week-label">Availability — next 14 days</div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--ink-3);">
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--blue-bg);border:1px solid var(--blue-bd);margin-right:4px;vertical-align:middle;"></span>Booked</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green-bg);border:1px solid var(--green-bd);margin-right:4px;vertical-align:middle;"></span>Open — students can request</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--paper-3);border:1px solid var(--border);margin-right:4px;vertical-align:middle;"></span>Blocked</span>
             <span>Click any empty slot to publish it, create a class, or block it</span>
             <button class="btn btn-sm" type="button" onclick="openHoursModal()">Edit weekly hours</button>
+            <button class="btn btn--primary btn--sm" type="button" onclick="publishTwoWeeks(this)">Open my hours for 2 weeks</button>
           </div>
         </div>
         <div class="matrix-wrap">
@@ -218,7 +219,7 @@
             <div class="field">
               <label class="label" for="slot-type">Type</label>
               <select class="select" id="slot-type">
-                <option value="group" data-price-label="group">Group class</option>
+                <option value="group" data-price-label="group">Group class</option><option value="trial">Free trial class</option>
                 <option value="together" data-price-label="together">Together-test</option>
                 <option value="one_on_one" data-price-label="one_on_one">1:1 session</option>
               </select>
@@ -230,7 +231,7 @@
             <input type="url" class="input" id="slot-meet" placeholder="https://meet.google.com/xxx-xxxx-xxx">
           </div>
           <div class="field">
-            <label class="label" for="slot-students">Students (leave blank = all enrolled, except for 1:1 — leave blank there for an open slot anyone can book)</label>
+            <label class="label" for="slot-students">Students (leave blank and students book it themselves)</label>
             <select multiple class="select" id="slot-students" style="height:88px;" size="5">
               <option value="" disabled>Loading students…</option>
             </select>
@@ -317,7 +318,7 @@ async function loadAllStudents() {
 loadAllStudents();
 
 function generateYtMeta({ title, topic, date, type }) {
-  const typeLabel = { group:'Group Class', one_on_one:'1:1 Session', together:'Together-Test' }[type] || 'Class';
+  const typeLabel = { trial:'Free Trial Class', group:'Group Class', one_on_one:'1:1 Session', together:'Together-Test' }[type] || 'Class';
   const heading = title || topic || 'SAT Math Class';
   const yt_title = `SAT Math — ${heading} | SitThruSAT ${typeLabel}${date ? ' — ' + date : ''}`.slice(0, 100);
   const yt_description = [
@@ -779,7 +780,7 @@ function worksAt(weekday, time) {
 }
 
 function buildMatrixDays() {
-  MATRIX_DAYS = Array.from({ length: 7 }, (_, i) => {
+  MATRIX_DAYS = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return {
@@ -789,7 +790,7 @@ function buildMatrixDays() {
     };
   });
   document.getElementById('matrix-week-label').textContent =
-    `Availability — ${MATRIX_DAYS[0].label} to ${MATRIX_DAYS[6].label}`;
+    `Availability — ${MATRIX_DAYS[0].label} to ${MATRIX_DAYS[13].label}`;
 }
 
 async function loadMatrix() {
@@ -984,7 +985,7 @@ function openSlotModal(date, label, time) {
       <div class="grid-2 gap-3">
         <div class="field"><label class="label" for="m-type">Type</label>
           <select class="select" id="m-type">
-            <option value="group" data-price-label="group">Group class</option>
+            <option value="group" data-price-label="group">Group class</option><option value="trial">Free trial class</option>
             <option value="together" data-price-label="together">Together-test</option>
             <option value="one_on_one" data-price-label="one_on_one">1:1 session</option>
           </select></div>
@@ -1001,7 +1002,8 @@ function openSlotModal(date, label, time) {
         <input type="url" class="input" id="m-meet" placeholder="https://meet.google.com/xxx-xxxx-xxx"></div>
       <div class="field"><label class="label" for="m-students">Students</label>
         <select multiple class="select" id="m-students" style="height:80px;" size="4">
-          <option value="ALL" selected>All enrolled students</option>
+          <option value="NONE" selected>Nobody yet: students book it themselves</option>
+          <option value="ALL">Every student</option>
           ${ALL_STUDENTS.map(s => `<option value="${s.code || s.student_code}">${s.name}</option>`).join('')}
         </select></div>
       <label class="text-sm"><input type="checkbox" id="m-charge" checked> Charge their wallets now (untick to add them free)</label>
@@ -1038,7 +1040,7 @@ async function createClass(row, codes, charge, btn) {
   buildMatrix();
   toast(`Class created with ${res.enrolled.length} student${res.enrolled.length === 1 ? '' : 's'}.` +
     (res.charged ? ` ₹${fmtPrice(res.price)} charged to ${res.charged}.` : '') +
-    (res.skipped.length ? ` Left out, balance too low: ${res.skipped.map(nameOfCode).join(', ')}. They can top up and request a spot.` : ''),
+    (res.skipped.length ? ` Left out, balance too low: ${res.skipped.map(nameOfCode).join(', ')}. They can top up and book a seat.` : ''),
     res.skipped.length ? 'error' : 'success', res.skipped.length ? 12000 : 5000);
   return saved;
 }
@@ -1049,17 +1051,18 @@ async function confirmSlot(date, time, btn) {
   const topic   = document.getElementById('m-topic').value;
   const meet    = document.getElementById('m-meet').value;
   const picked  = [...document.getElementById('m-students').selectedOptions].map(o => o.value);
+  if (type === 'one_on_one' && !picked.some(p => p !== 'ALL' && p !== 'NONE')) { toast('Pick the student for a 1:1, or use "Publish as open" so anyone can ask for it.', 'error', 6000); return; }
   if (!meet) { toast('Google Meet link is required.', 'error'); return; }
 
   const [h, m] = time.split(':').map(Number);
   const endMins = h * 60 + m + dur;
   const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
-  const specific = picked.filter(p => p !== 'ALL');
+  const specific = picked.filter(p => p !== 'ALL' && p !== 'NONE');
   const student_codes = type === 'one_on_one'
     ? specific.join(',')
-    : (!picked.length || picked.includes('ALL'))
+    : picked.includes('ALL')
       ? ALL_STUDENTS.map(s => s.code || s.student_code).join(',')
-      : picked.join(',');
+      : specific.join(',');
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {
@@ -1088,6 +1091,29 @@ async function publishSlot(date, time) {
   buildMatrix();
   document.getElementById('slot-modal').style.display = 'none';
   toast('Slot published — students can request it now.', 'success');
+}
+
+// Publish every free slot inside the saved weekly hours for the 14 days shown. Safe to click again.
+async function publishTwoWeeks(btn) {
+  if (!Object.keys(TUTOR_HOURS).length) { toast('Set your weekly hours first, then click this again.', 'error'); openHoursModal(); return; }
+  const now = `${localDate()} ${hhmm(new Date().getHours() + ':' + new Date().getMinutes())}`;
+  const rows = MATRIX_DAYS.flatMap(d => (TUTOR_HOURS[d.weekday] || [])
+    .filter(t => `${d.date} ${t}` > now
+      && !matrixClasses.some(c => c.date === d.date && hhmm(c.start_time) === t)
+      && !matrixAvailability.some(a => a.date === d.date && hhmm(a.time_start) === t))
+    .map(t => ({ id: `AV${d.date.replace(/-/g, '')}${t.replace(':', '')}${Math.random().toString(36).slice(2, 6)}`, day_of_week: d.weekday, date: d.date, time_start: t, time_end: '', status: 'open', class_id: '' })));
+  if (!rows.length) { toast('Everything in your weekly hours is already open, booked or blocked.'); return; }
+  if (!await uiConfirm({ title: `Open ${rows.length} slots?`, body: 'Students can ask for a 1:1 or together-test in any of them. You still confirm each request.', okLabel: 'Open them' })) return;
+  btn.disabled = true;
+  let done = 0;
+  for (const row of rows) {
+    const res = await sheetsPost('insert', 'availability', row);
+    if (res?.ok) { done++; matrixAvailability.push(row); }
+  }
+  btn.disabled = false;
+  invalidateTSV('data/availability.tsv');
+  buildMatrix();
+  toast(done === rows.length ? `${done} slots are open.` : `${done} of ${rows.length} slots opened. Click again to finish the rest.`, done === rows.length ? 'success' : 'error', 6000);
 }
 
 async function unpublishSlot(availabilityId) {
@@ -1285,9 +1311,7 @@ async function createSlot(btn) {
   const [h, m] = time.split(':').map(Number);
   const endMins = h * 60 + m + dur;
   const end_time = `${String(Math.floor(endMins / 60) % 24).padStart(2,'0')}:${String(endMins % 60).padStart(2,'0')}`;
-  const student_codes = type === 'one_on_one' || students.length
-    ? students.join(',')
-    : ALL_STUDENTS.map(s => s.code || s.student_code).join(',');
+  const student_codes = students.join(',');   // none picked: the class opens empty and students book it
   const meta = generateYtMeta({ title: topic, topic, date, type });
 
   const data = {

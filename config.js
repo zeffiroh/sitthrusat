@@ -8,4 +8,10 @@ window.STS_NEON_AUTH_URL = 'https://ep-aged-cell-bi654k17.neonauth.c-5.ap-southe
 window.STS_PAYMENT_PAGE_URL = 'https://rzp.io/rzp/aayat-sit-thru-sat';
 
 window.STS_BUSINESS = { name: 'SitThruSAT', gstin: '', address: '' };
+// Your tutor card on the homepage. It stays hidden until `name` is filled in.
+//   photo: a file in icons/ or data/, e.g. 'icons/tutor.jpg'      points: short facts, e.g. 'Taught 40+ students'
+//   whatsapp: digits with country code, e.g. '919876543210' (this is public once published)
+//   The 60-second intro video comes from Blano (lecture "Meet your tutor") as soon as it is published there.
+window.STS_TUTOR = { name: '', photo: '', headline: '', bio: '', points: [], whatsapp: '' };
+
 // Prices are NOT here: they live in data/catalog.tsv and are enforced inside Neon.

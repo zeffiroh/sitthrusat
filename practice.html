@@ -236,15 +236,15 @@
 initNav('practice.html');
 
 const user = Auth.get();
+(async () => {
+if (user) await refreshMe();
 const tier = Auth.tier();
 const isPaid = tier === 'paid';
 const isStudent = tier === 'student' || isPaid;
 
-document.getElementById('full-mock-foot').innerHTML = isPaid
-  ? `<span class="badge badge--paid">Members</span>
-     <a href="test.html?mode=mock" class="btn btn--primary btn--sm">Start</a>`
-  : `<span class="badge badge--paid">Members</span>
-     <a href="pricing.html" class="btn btn--outline btn--sm">Unlock</a>`;
+document.getElementById('full-mock-foot').innerHTML =
+  `<span class="badge badge--paid">Free practice run · ${priceStr('mock')} scored</span>
+   <a href="test.html?mode=mock" class="btn btn--primary btn--sm">Open</a>`;
 
 if (!user) {
   document.getElementById('signin-nudge').style.display = 'flex';
@@ -285,7 +285,8 @@ if (isPaid) {
         </div>`).join('')}
     </div>`;
 
-  const progress = getProgressCache();
+  await loadQbankTSVs();
+  const progress = await syncProgress();
   const progressRows = Object.entries(progress).map(([skill, v]) => ({ skill, ...v }));
   const adaptiveSet = buildAdaptiveSet(progressRows, 12);
 
@@ -310,11 +311,16 @@ if (isPaid) {
     <div class="locked-section">
       <i class="ti ti-lock locked-section__icon"></i>
       <div style="font-size:15px;font-weight:500;">${label}</div>
-      <p style="font-size:13px;color:var(--ink-3);max-width:360px;">Available with a membership. Wallet-based — pay for what you use.</p>
-      <a href="pricing.html" class="btn btn--primary">See pricing</a>
+      <p style="font-size:13px;color:var(--ink-3);max-width:360px;">One payment unlocks every drill, the daily adaptive set and the whole question bank. No subscription.</p>
+      <button class="btn btn--primary" onclick="buyDrills()">Unlock for ${priceStr('drills')}</button>
     </div>`;
-  drillsEl.innerHTML = lockHTML('Drills are for members');
-  adaptiveEl.innerHTML = lockHTML('Adaptive sets are for members');
+  drillsEl.innerHTML = lockHTML('Drill any skill');
+  adaptiveEl.innerHTML = lockHTML('A daily set built from your weak skills');
+}
+})();
+
+async function buyDrills() {
+  if (await buyItem('drills', 'drills and adaptive sets', 'One-time payment. Yours to keep.')) location.reload();
 }
 </script>
 </body>

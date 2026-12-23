@@ -156,7 +156,9 @@ const isPaid = Auth.isPaid();
 const isStudent = Auth.isStudent();
 const userCode = user?.code || '';
 
-document.getElementById('dash-greeting').textContent = `Hey, ${user?.name?.split(' ')[0] || 'there'}`;
+document.getElementById('dash-greeting').textContent = `Hey, ${firstName(user) || 'there'}`;
+if (user && !firstName(user)) document.getElementById('dash-greeting').insertAdjacentHTML('afterend',
+  '<p class="text-sm"><a href="account.html" style="text-decoration:underline;">Add your name</a> so your tutor knows who you are.</p>');
 document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-IN',
   {weekday:'long',day:'numeric',month:'long'});
 document.getElementById('dash-tier-badge').innerHTML =
@@ -227,8 +229,8 @@ if (isPaid) {
   adaptiveEl.innerHTML = `
   <div class="card" style="border:1px dashed var(--border);">
     <div class="section-label" style="margin-bottom:8px;">Today's adaptive set <span class="badge badge--paid" style="margin-left:6px;">Members</span></div>
-    <p class="text-sm text-muted">Personalised question sets built from your weak skills. Unlock with a membership.</p>
-    <a href="pricing.html" class="btn btn--primary btn--sm" style="margin-top:12px;">See pricing</a>
+    <p class="text-sm text-muted">Personalised question sets built from your weak skills. Comes with drills, one payment.</p>
+    <a href="practice.html#drills-section" class="btn btn--primary btn--sm" style="margin-top:12px;">Unlock for ${priceStr('drills')}</a>
   </div>`;
 }
 
@@ -247,13 +249,9 @@ if (weakSkills.length) {
     <div class="pathway-step">
       <div class="pathway-step__num ${isActive?'pathway-step__num--active':'pathway-step__num--locked'}">${i+1}</div>
       <div class="pathway-step__body">
-        <div class="pathway-step__title">${w.skill.replace(/_/g,' ')}</div>
+        <div class="pathway-step__title">${skillLabel(w.skill)}</div>
         <div class="pathway-step__sub">${pct}% accuracy · ${w.attempts} attempts</div>
-        ${isActive && isPaid
-          ? `<a href="quiz.html?mode=drill&skill=${w.skill}&count=10" class="btn btn--primary btn--sm" style="margin-top:8px;">Drill →</a>`
-          : isActive
-          ? `<a href="practice.html" class="btn btn--outline btn--sm" style="margin-top:8px;">Practice</a>`
-          : ''}
+        <a href="${practiceLink(w.domain, w.skill)}" class="btn ${isActive ? 'btn--primary' : 'btn--outline'} btn--sm" style="margin-top:8px;">Practise</a>
       </div>
     </div>`;
   }).join('');

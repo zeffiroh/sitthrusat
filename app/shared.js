@@ -31,7 +31,7 @@ async function promptInstall() {
 
 const PRICES = Object.assign({
   group: 999, together: 799, one_on_one: 2500,
-  mock: 499, member_lectures: 1999, drills: 1499,
+  mock: 499, member_lectures: 1999, drills: 1499, trial: 0,
 }, window.STS_PRICES || {});
 
 function fmtPrice(n) { return Number(n).toLocaleString('en-IN'); }
@@ -474,11 +474,106 @@ async function getWalletBalance() {
     return base + _walletOptimisticDelta;
   } catch { return _walletOptimisticDelta; }
 }
-function debitWallet(amount, reason, item) {
+const STS_SKILL_LABELS = {
+  linear_eq_1var:'Linear equations (one variable)', linear_eq_2var:'Linear equations (two variables)',
+  linear_func:'Linear functions', linear_ineq:'Linear inequalities',
+  linear_models:'Linear models', linear_word:'Linear word problems',
+  systems_linear:'Systems of linear equations', systems_ineq:'Systems of inequalities',
+  abs_value:'Absolute value',
+  equiv_expr:'Equivalent expressions', func_notation:'Function notation',
+  func_transform:'Function transformations', nonlinear_functions:'Nonlinear functions',
+  quadratic_eq:'Quadratic equations', quadratic_func:'Quadratic functions',
+  poly_func:'Polynomial functions', poly_zeros:'Polynomial zeros',
+  exp_func:'Exponential functions', radical_eq:'Radical equations',
+  rational_eq:'Rational equations', rational_expr:'Rational expressions',
+  rational_exponents:'Rational exponents', complex_nums:'Complex numbers',
+  systems_nonlinear:'Nonlinear systems',
+  area_volume:'Area & volume', circles:'Circles', circles_eq:'Equations of circles',
+  coord_geo:'Coordinate geometry', lines_angles:'Lines & angles',
+  right_triangles:'Right triangles', triangles:'Triangles',
+  trig_basic:'Trigonometry', trig_advanced:'Advanced trigonometry',
+  ratios_rates:'Ratios & rates', percentages:'Percentages', unit_conv:'Unit conversion',
+  one_var_stats:'One-variable statistics', two_var_data:'Two-variable data',
+  two_way_tables:'Two-way tables', probability:'Probability',
+  scatterplots:'Scatterplots', stat_inference:'Statistical inference',
+  weighted_avg:'Weighted averages',
+};
+const skillLabel = s => STS_SKILL_LABELS[s] || String(s || '').replace(/_/g, ' ');
+const escText = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+// Accounts made without a name carry the email address as the name: never greet anyone with it.
+function firstName(user) {
+  const n = String(user?.name || '').trim();
+  return !n || n.includes('@') ? '' : n.split(/\s+/)[0];
+}
+
+// Ask the server what this account owns now (a purchase or a tutor's grant changes the tier).
+async function refreshMe() {
   const user = Auth.get();
-  if (!user?.code) return;
-  _walletOptimisticDelta -= Number(amount);
-  sheetsPost('spend', null, { item: item || 'mock', reason });
+  if (!user?.code || user.role === 'tutor' || !window.NeonShim) return user;
+  try {
+    const me = await window.NeonShim.rpc('me');
+    if (me?.code === user.code) Auth.set({ ...user, name: me.name, tier: me.tier });
+  } catch { }
+  return Auth.get();
+}
+
+// Buy one catalog item from the wallet. The database sets the price and refuses if the balance is short.
+// Resolves true only once the purchase is saved.
+let _buying = false;
+async function buyItem(item, title, note) {
+  if (_buying) return false;
+  if (!Auth.get()?.code) { window.location.href = 'login.html'; return false; }
+  _buying = true;
+  try {
+    invalidateTSV('data/wallet_ledger.tsv');
+    const price = PRICES[item], balance = await getWalletBalance();
+    if (balance < price) {
+      const go = await uiConfirm({ title: `${title} costs ₹${fmtPrice(price)}`,
+        body: `Your balance is ₹${fmtPrice(balance)}. Top up at least ₹${fmtPrice(price - balance)}, then come back here to buy it.`, okLabel: 'Top up wallet' });
+      if (go) openRecharge();
+      return false;
+    }
+    if (!await uiConfirm({ title: `Buy ${title}?`, body: `₹${fmtPrice(price)} will be taken from your wallet. You will have ₹${fmtPrice(balance - price)} left.${note ? '\n\n' + note : ''}`, okLabel: `Pay ₹${fmtPrice(price)}` })) return false;
+    const res = await sheetsPost('spend', null, { item });
+    invalidateTSV('data/wallet_ledger.tsv');
+    if (!res?.ok && !/already owned/.test(res?.error || '')) {
+      toast(`Not bought: ${res?.error || 'connection problem'}. Check your balance before trying again.`, 'error', 7000);
+      return false;
+    }
+    window.NeonShim?.resetPacks();
+    await refreshMe();
+    return true;
+  } finally { _buying = false; }
+}
+
+// Lessons = data/lecture-plan.tsv (topic, note, practice) + the video once it is published from Blano.
+// Matched by Blano lecture id; ready lectures in the same course that are not in the plan are added.
+// Members drill the exact skill; everyone else gets the free set for that domain.
+const FREE_SET = { algebra: [22, 35], advanced_math: [18, 35], geometry: [14, 25], psda: [15, 25] };
+function practiceLink(domain, skill) {
+  if (Auth.isPaid() && skill) return `quiz.html?mode=drill&skill=${skill}&domain=${domain}&count=10`;
+  const [n, min] = FREE_SET[domain] || [];
+  return n ? `quiz.html?mode=sectional&domain=${domain}&count=${n}&timed=1&minutes=${min}` : 'practice.html';
+}
+const BLANO_SEARCH = 'https://zeffiroh.github.io/blano/api/v1/search.json';
+const BLANO_COURSE = 'crs_sat_math';
+let _blano = null;
+function blanoLectures() {
+  return _blano ||= fetch(BLANO_SEARCH, { signal: AbortSignal.timeout?.(6000) })
+    .then(r => r.ok ? r.json() : { lectures: [] })
+    .then(j => (j.lectures || []).filter(l => l.courseId === BLANO_COURSE).map(l => ({
+      id: l.lectureId, title: l.title, summary: l.summary || '', series: l.seriesId,
+      yt_id: (String(l.video || '').match(/(?:v=|youtu\.be\/)([\w-]{11})/) || [])[1] || '' })))
+    .catch(() => []);
+}
+async function loadLessons() {
+  const [plan, videos] = await Promise.all([loadTSV('data/lecture-plan.tsv'), blanoLectures()]);
+  const byId = new Map(videos.map(v => [v.id, v]));
+  const lessons = plan.map(p => ({ ...p, skills: [p.skill, ...p.more_skills.split(',')].filter(Boolean), yt_id: byId.get(p.id)?.yt_id || '' }));
+  const known = new Set(plan.map(p => p.id));
+  const extra = videos.filter(v => v.yt_id && !known.has(v.id) && v.series !== 'pl_sat_site')
+    .map(v => ({ ...v, domain: v.series.replace('pl_sat_', ''), skill: '', skills: [], note: '', order: '99' }));
+  return [...lessons, ...extra];
 }
 
 function _dialog({ title, body, fieldLabel, value, okLabel, danger, withInput }) {
@@ -547,7 +642,7 @@ function openRecharge() {
       <div style="background:var(--paper);border-radius:14px;padding:28px;max-width:400px;width:90%;box-shadow:var(--shadow-md);">
         <h3 style="margin-bottom:6px;">Top up your wallet</h3>
         <p style="font-size:13px;color:var(--ink-2);margin-bottom:18px;">
-          Pay any amount on our secure Razorpay page (1 rupee = 1 credit). Your balance updates within about 5 minutes.
+          Pay any amount on our secure Razorpay page (1 rupee = 1 credit). Your balance usually updates within minutes, but it can take a few hours.
         </p>
         <label class="text-xs text-muted" for="sts-recharge-amount" style="display:none">Amount</label>
         <input id="sts-recharge-amount" type="hidden" min="1" max="100000" step="1" inputmode="numeric" placeholder="2000"
@@ -592,7 +687,7 @@ async function rechargeViaRazorpay() {
 
 ${user.code}
 
-(1 rupee = 1 credit. It's copied to your clipboard.) Credits appear within about 5 minutes of paying.`,
+(1 rupee = 1 credit. It's copied to your clipboard.) Credits usually appear within minutes, but can take a few hours. Keep your Razorpay payment ID until they do.`,
     okLabel: 'Open payment page' }) && window.open(page, '_blank', 'noopener');
 }
 
@@ -615,7 +710,6 @@ function buildNav(activePage = '') {
     { href:'flashcards.html', label:'Flashcards' },
     { href:'games.html',     label:'Games' },
     { href:'classes.html',   label:'Classes' },
-    { href:'leaderboard.html', label:'Leaderboard' },
     { href:'blog.html',      label:'Notes' },
     { href:'pricing.html',   label:'Pricing' },
   ];
@@ -629,7 +723,7 @@ function buildNav(activePage = '') {
       <button id="nav-install-btn" class="btn btn--ghost btn--sm btn--icon hidden" title="Install app" onclick="promptInstall()"><i class="ti ti-download"></i></button>
       <a href="${isTutor?'help-tutor.html':'help-student.html'}" class="btn btn--ghost btn--sm btn--icon nav__desk" title="Help"><i class="ti ti-help-circle"></i></a>
       ${user
-        ? `<a href="${isTutor?'tutor.html':'dashboard.html'}" class="btn btn--ghost btn--sm nav__me">${isTutor?'Tutor dash':user.name?.split(' ')[0]||'Dashboard'}</a>
+        ? `<a href="${isTutor?'tutor.html':'dashboard.html'}" class="btn btn--ghost btn--sm nav__me">${isTutor?'Tutor dash':firstName(user)||'Dashboard'}</a>
            ${!isTutor ? `<a href="account.html" class="btn btn--ghost btn--sm btn--icon" title="Account"><i class="ti ti-user-circle"></i></a>` : ''}
            <button onclick="signOut()" class="btn btn--ghost btn--sm nav__desk">Sign out</button>`
         : `<a href="login.html" class="btn btn--outline btn--sm">Sign in</a>
@@ -939,7 +1033,7 @@ Object.assign(window, {
   Auth, API, parseTSV, loadTSV, loadQbankTSVs, allQuestions,
   selectQuestions, seededShuffle, buildAdaptiveSet, buildMockModule1, buildMockModule2, recordResponse, getProgressCache, syncProgress,
   pendingEnqueue, _tryFlush, toast, initNav, signOut,
-  getWalletBalance, debitWallet, rechargeViaRazorpay, openRecharge, closeRecharge,
+  getWalletBalance, buyItem, refreshMe, loadLessons, blanoLectures, practiceLink, skillLabel, firstName, escText, STS_SKILL_LABELS, rechargeViaRazorpay, openRecharge, closeRecharge,
   renderMath, displayDate, uiPrompt, uiConfirm,
   parseChoices, checkAnswer, isGridQuestion, evalNumeric, stimulusHTML,
 });
