@@ -83,6 +83,15 @@ for n, c in catrows:
     if c['source'].startswith('data/notes') and (c['price'] != '0' or c['parent']):
         errors.append(where + ': notes are public; do not price them')
 
+tst = ROOT / 'data' / 'testimonials.csv'      # public file: only the form's export, never the raw answers (emails)
+if tst.exists():
+    import csv
+    with open(tst, encoding='utf-8-sig', newline='') as f:
+        for n, r in enumerate(csv.reader(f), 1):
+            if (n == 1 and r != ['name', 'about', 'quote']) or (r and len(r) != 3):
+                errors.append('testimonials.csv line %d: use "Export for website"; the only columns allowed are name,about,quote' % n)
+                break
+
 if errors:
     print('\n'.join('x ' + e for e in errors[:50]))
     print('\n%d problem(s)' % len(errors))

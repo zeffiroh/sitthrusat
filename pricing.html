@@ -152,7 +152,7 @@
 initNav('');
 
 async function buyDrills() {
-  if (!await buyItem('drills', 'drills and adaptive sets', 'One-time payment. Yours to keep.')) return;
+  if (!await buyItem('drills', 'Drills and adaptive sets', 'One-time payment. Yours to keep.')) return;
   toast('Unlocked. Taking you to your drills…', 'success');
   setTimeout(() => { location.href = 'practice.html#drills-section'; }, 900);
 }

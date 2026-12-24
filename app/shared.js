@@ -528,7 +528,7 @@ async function buyItem(item, title, note) {
     invalidateTSV('data/wallet_ledger.tsv');
     const price = PRICES[item], balance = await getWalletBalance();
     if (balance < price) {
-      const go = await uiConfirm({ title: `${title} costs ₹${fmtPrice(price)}`,
+      const go = await uiConfirm({ title: `${title}: ₹${fmtPrice(price)}`,
         body: `Your balance is ₹${fmtPrice(balance)}. Top up at least ₹${fmtPrice(price - balance)}, then come back here to buy it.`, okLabel: 'Top up wallet' });
       if (go) openRecharge();
       return false;
@@ -627,6 +627,30 @@ function _dialog({ title, body, fieldLabel, value, okLabel, danger, withInput })
 
 const uiPrompt  = (opts) => _dialog({ ...opts, withInput: true });
 const uiConfirm = (opts) => _dialog({ ...opts, withInput: false });
+
+// Session types an active scholarship makes free for this student (the database applies the same rule).
+async function scholarshipTypes() {
+  const user = Auth.get();
+  if (!user?.code) return new Set();
+  const rows = await window.loadTSV('data/scholarships.tsv', { filter: { student_code: user.code } });
+  return new Set(rows.filter(s => s.active === '1' && (!s.expires || s.expires >= localDate()))
+    .flatMap(s => (s.session_types || '').split(',').map(t => t.trim())).filter(Boolean));
+}
+
+// One scholarship request at a time, wherever the button is.
+async function askScholarship() {
+  const user = Auth.get();
+  if (!user?.code) { window.location.href = 'login.html'; return; }
+  const rows = await window.loadTSV('data/wallet_ledger.tsv', { filter: { student_code: user.code }, fresh: true });
+  if (rows.some(r => r.type === 'scholarship' && r.status === 'pending')) { toast('You already have a scholarship request waiting for your tutor.'); return; }
+  if (!await uiConfirm({ title: 'Ask for a scholarship?', body: 'Your tutor sees the request and decides the amount. If approved, it is added to your wallet.', okLabel: 'Send request' })) return;
+  const res = await sheetsPost('insert', 'wallet', { id: _newId('WL'), student_code: user.code, type: 'scholarship', amount: '',
+    reason: 'Scholarship requested by student', timestamp: new Date().toISOString(), status: 'pending' });
+  if (!res?.ok) { toast(`Not sent: ${res?.error || 'connection problem'}.`, 'error'); return; }
+  invalidateTSV('data/wallet_ledger.tsv');
+  toast('Request sent to your tutor.', 'success');
+  return true;
+}
 
 function openRecharge() {
   const user = Auth.get();
@@ -1033,7 +1057,7 @@ Object.assign(window, {
   Auth, API, parseTSV, loadTSV, loadQbankTSVs, allQuestions,
   selectQuestions, seededShuffle, buildAdaptiveSet, buildMockModule1, buildMockModule2, recordResponse, getProgressCache, syncProgress,
   pendingEnqueue, _tryFlush, toast, initNav, signOut,
-  getWalletBalance, buyItem, refreshMe, loadLessons, blanoLectures, practiceLink, skillLabel, firstName, escText, STS_SKILL_LABELS, rechargeViaRazorpay, openRecharge, closeRecharge,
+  getWalletBalance, buyItem, askScholarship, scholarshipTypes, refreshMe, loadLessons, blanoLectures, practiceLink, skillLabel, firstName, escText, STS_SKILL_LABELS, rechargeViaRazorpay, openRecharge, closeRecharge,
   renderMath, displayDate, uiPrompt, uiConfirm,
   parseChoices, checkAnswer, isGridQuestion, evalNumeric, stimulusHTML,
 });

@@ -123,6 +123,7 @@
         <a href="index.html" class="btn btn--ghost btn--sm">Site preview</a>
         <a href="admin-analytics.html" class="btn btn--outline btn--sm"><i class="ti ti-chart-bar" style="font-size:14px;"></i> Business analytics</a>
         <a href="together-host.html" class="btn btn--outline btn--sm"><i class="ti ti-users" style="font-size:14px;"></i> Host together-test</a>
+        <a href="scholarships.html" class="btn btn--outline btn--sm"><i class="ti ti-heart"></i> Scholarships</a>
         <a href="tutor-content.html" class="btn btn--outline btn--sm"><i class="ti ti-edit" style="font-size:14px;"></i> Lectures &amp; questions</a>
       </div>
     </div>
@@ -166,7 +167,7 @@
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green-bg);border:1px solid var(--green-bd);margin-right:4px;vertical-align:middle;"></span>Open — students can request</span>
             <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--paper-3);border:1px solid var(--border);margin-right:4px;vertical-align:middle;"></span>Blocked</span>
             <span>Click any empty slot to publish it, create a class, or block it</span>
-            <button class="btn btn-sm" type="button" onclick="openHoursModal()">Edit weekly hours</button>
+            <button class="btn btn--outline btn--sm" type="button" onclick="openHoursModal()">Edit weekly hours</button>
             <button class="btn btn--primary btn--sm" type="button" onclick="publishTwoWeeks(this)">Open my hours for 2 weeks</button>
           </div>
         </div>
@@ -496,7 +497,7 @@ async function loadWalletRequests() {
     <div class="rec-item">
       <div>
         <div style="font-size:13px;font-weight:500;">${nameOfCode(r.student_code)}</div>
-        <div style="font-size:11px;color:var(--ink-3);">${WALLET_TYPE_LABELS[r.type] || r.type} · ₹ ${Number(r.amount).toLocaleString('en-IN')} · ${r.reason}</div>
+        <div style="font-size:11px;color:var(--ink-3);">${WALLET_TYPE_LABELS[r.type] || r.type} ${Number(r.amount) ? ` · ₹ ${Number(r.amount).toLocaleString('en-IN')}` : ''} · ${r.reason}</div>
         <div style="font-size:10px;color:var(--ink-4);">${r.student_code} · ${displayDate(r.timestamp)}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -511,7 +512,7 @@ async function approveWallet(id, studentCode, amount, type, btn) {
   let amt = Number(amount);
   if (!(amt > 0)) {
     const label = type === 'scholarship' ? 'scholarship' : 'credit';
-    const entered = prompt(`How much should this ${label} be worth, in rupees?`, '');
+    const entered = await uiPrompt({ title: `Approve ${label}`, body: `For ${escText(nameOfCode(studentCode))}. It goes straight into their wallet.`, fieldLabel: 'Amount in rupees', okLabel: 'Approve' });
     if (entered === null) return;
     amt = Number(entered);
     if (!(amt > 0)) { toast('Enter an amount greater than zero.', 'error'); return; }
@@ -841,7 +842,7 @@ function buildMatrix() {
         div.title = `Outside your ${day.weekday} hours`;
       } else if (cls) {
         div.classList.add('matrix__cell--booked');
-        div.textContent = `${(cls.topic || cls.title || '').slice(0, 18)} · ${cls.id}`;
+        div.textContent = `${(cls.topic || cls.title || '').slice(0, 24)} · ${(cls.student_codes || '').split(',').filter(c => c.trim()).length} booked`;
         if (cls.status === 'scheduled') {
           div.title = 'Click to edit or cancel';
           div.onclick = () => openEditClassModal(cls);
@@ -1028,7 +1029,7 @@ async function createClass(row, codes, charge, btn) {
   codes = [...new Set(codes.split(',').map(c => c.trim()).filter(Boolean))];
   const price = PRICES[row.type] || 0;
   if (charge && price > 0 && codes.length &&
-      !confirm(`Charge ₹${fmtPrice(price)} each to ${codes.length} student${codes.length === 1 ? '' : 's'}?\n\n${codes.map(nameOfCode).join(', ')}\n\nAnyone short of that is left out of the class.`)) return null;
+      !await uiConfirm({ title: `Charge ₹${fmtPrice(price)} each to ${codes.length} student${codes.length === 1 ? '' : 's'}?`, body: `${escText(codes.map(nameOfCode).join(', '))}\n\nAnyone short of that is left out of the class.`, okLabel: 'Charge and create' })) return null;
   if (btn) btn.disabled = true;
   const res = await sheetsPost('create_class', 'classes', { class_row: row, student_codes: codes.join(','), charge });
   if (btn) btn.disabled = false;
@@ -1038,7 +1039,7 @@ async function createClass(row, codes, charge, btn) {
   const saved = { ...row, cost: String(res.price), student_codes: res.enrolled.join(',') };
   matrixClasses.push(saved);
   buildMatrix();
-  toast(`Class created with ${res.enrolled.length} student${res.enrolled.length === 1 ? '' : 's'}.` +
+  toast((res.enrolled.length ? `Class created with ${res.enrolled.length} student${res.enrolled.length === 1 ? '' : 's'}.` : 'Class created. Students can book it now.') +
     (res.charged ? ` ₹${fmtPrice(res.price)} charged to ${res.charged}.` : '') +
     (res.skipped.length ? ` Left out, balance too low: ${res.skipped.map(nameOfCode).join(', ')}. They can top up and book a seat.` : ''),
     res.skipped.length ? 'error' : 'success', res.skipped.length ? 12000 : 5000);
@@ -1197,7 +1198,7 @@ async function saveClassEdit(classId) {
 async function cancelClass(classId) {
   const cls = matrixClasses.find(c => c.id === classId);
   if (!cls) return;
-  if (!confirm(`Cancel "${cls.title}"? Students who paid for it get their money back. Nobody is emailed.`)) return;
+  if (!await uiConfirm({ title: 'Cancel this class?', body: `${escText(cls.title)}\nStudents who paid get their money back. Nobody is emailed.`, okLabel: 'Cancel class', danger: true })) return;
 
   const res = await sheetsPost('cancel_class', 'classes', { class_id: classId });
   if (!res?.ok) { toast(`Not cancelled: ${res?.error || 'connection problem'}.`, 'error'); return; }

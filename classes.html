@@ -390,7 +390,7 @@ function renderWeek() {
       const slot = `${a.date} ${a.time_start}`;
       const offer = (type, label, cls) => slotPending.has(`${type}|${slot}`)
         ? `<span class="badge badge--warning">${label} requested</span>`
-        : `<button onclick="requestSlot('${type}','${slot}',this)" class="btn ${cls} btn--sm">${label} · ₹${(PRICES[type] || 0).toLocaleString('en-IN')}</button>`;
+        : `<button onclick="requestSlot('${type}','${slot}',this)" class="btn ${cls} btn--sm">${label} · ${FREE_TYPES.has(type) ? 'scholarship' : '₹' + (PRICES[type] || 0).toLocaleString('en-IN')}</button>`;
       return `
       <div class="slot-item">
         <div>
@@ -428,7 +428,7 @@ async function selfCancel(classId) {
   const cls = ALL_CLASSES.find(c => c.id === classId);
   if (!cls) return;
   const paid = Number(cls.paid_amount) || 0;
-  if (!confirm(`Cancel your spot in "${cls.title}"?${paid > 0 ? ` A refund of ₹${paid} will be sent to your tutor to approve.` : ''}`)) return;
+  if (!await uiConfirm({ title: 'Cancel your spot?', body: `${escText(cls.title)}${paid > 0 ? `\nYour tutor will be asked to approve a refund of ₹${fmtPrice(paid)}.` : ''}`, okLabel: 'Cancel my spot', danger: true })) return;
 
   // The database removes the student and files the refund request together, or does neither.
   const res = await sheetsPost('cancel_spot', 'classes', { class_id: classId });
@@ -442,16 +442,18 @@ async function selfCancel(classId) {
   renderBookingPanel();
 }
 
+let FREE_TYPES = new Set();   // covered by this student's scholarship
+const costOf = cls => FREE_TYPES.has(cls.type) ? 0 : Number(cls.cost) || 0;
 const bookButton = cls => {
-  const cost = Number(cls.cost) || 0;
-  return `<button class="btn btn--primary btn--sm" onclick="bookClass('${cls.id}',this)">${cost ? `Book · ₹${cost.toLocaleString('en-IN')}` : 'Book free'}</button>`;
+  const cost = costOf(cls);
+  return `<button class="btn btn--primary btn--sm" onclick="bookClass('${cls.id}',this)">${cost ? `Book · ₹${cost.toLocaleString('en-IN')}` : FREE_TYPES.has(cls.type) ? 'Book free · scholarship' : 'Book free'}</button>`;
 };
 
 // Books and pays in one step. The database checks the price, balance and free seats.
 async function bookClass(classId, btn) {
   const cls = ALL_CLASSES.find(c => c.id === classId);
   if (!cls) return;
-  const cost = Number(cls.cost) || 0;
+  const cost = costOf(cls);
   btn.disabled = true;
   try {
     invalidateTSV('data/wallet_ledger.tsv');
@@ -461,11 +463,11 @@ async function bookClass(classId, btn) {
       return;
     }
     if (!await uiConfirm({ title: `Book ${escText(cls.title)}?`,
-      body: `${formatDate(cls.date, cls.start_time)}\n${cost ? `₹${fmtPrice(cost)} will be taken from your wallet.` : 'This class is free.'}\nYou can cancel any time before it starts.`,
+      body: `${formatDate(cls.date, cls.start_time)}\n${cost ? `₹${fmtPrice(cost)} will be taken from your wallet.` : FREE_TYPES.has(cls.type) ? 'Your scholarship covers this class.' : 'This class is free.'}\nYou can cancel any time before it starts.`,
       okLabel: cost ? `Pay ₹${fmtPrice(cost)}` : 'Book my seat' })) return;
     const res = await sheetsPost('book_class', 'classes', { class_id: classId });
     if (!res?.ok) {
-      // database not updated yet (db/2026-12-23-instant-booking.sql): ask the tutor instead, as before
+      // database not updated yet (db/schema.sql): ask the tutor instead, as before
       if (/could not find the function|schema cache/i.test(res?.error || '')) { requestJoin(classId, btn); return; }
       toast(`Not booked: ${res?.error || 'connection problem'}.`, 'error', 7000);
       return;
@@ -484,9 +486,7 @@ function requestJoin(classId, btn) {
 }
 
 function openScholarshipForm() {
-  if (!confirm('Send a scholarship request to your tutor?')) return;
-  pendingEnqueue({ type:'scholarship_request', student_code: user.code });
-  toast('Scholarship request sent to your tutor.', 'success');
+  askScholarship();
 }
 
 document.querySelectorAll('.tab').forEach(t => {
@@ -501,7 +501,8 @@ document.querySelectorAll('.tab').forEach(t => {
 
 function loadClasses() {
   document.getElementById('upcoming-list').innerHTML = '<div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div>';
-  return Promise.all([loadTSV('data/classes.tsv'), loadOpenSessions()]).then(([classes]) => {
+  return Promise.all([loadTSV('data/classes.tsv'), loadOpenSessions(), scholarshipTypes()]).then(([classes, , free]) => {
+    FREE_TYPES = free;
     if (loadFailed(classes)) {
       document.getElementById('upcoming-list').innerHTML =
         `<p class="text-sm" style="color:var(--red);">Couldn't load your classes — check your connection.

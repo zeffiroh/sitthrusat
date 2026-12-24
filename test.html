@@ -543,7 +543,7 @@ async function startMock(mode) {
 
   if (mode === 'test') {
     // Pay first, then load the paid questions that the purchase unlocks.
-    if (!await buyItem('mock', 'one full mock', 'The clock starts straight away: 2 modules of 35 minutes.')) return;
+    if (!await buyItem('mock', 'One full mock', 'The clock starts straight away: 2 modules of 35 minutes.')) return;
     if (!await loadQbankTSVs()) toast('Some questions could not load. Your mock uses the ones that did.', 'error');
   }
   MOCK_MODE = mode;

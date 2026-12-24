@@ -192,11 +192,12 @@ function renderCard(s, active) {
 const SHEETS_URL_SET = !!(window.STS_SHEETS_URL || localStorage.getItem('sts_webapp_url'));
 
 async function revoke(id) {
-  if (!confirm('Revoke this scholarship?')) return;
+  if (!await uiConfirm({ title: 'Revoke this scholarship?', okLabel: 'Revoke', danger: true })) return;
   try {
     if (SHEETS_URL_SET) {
       const res = await sheetsPost('update', 'scholarships', { active:'0' }, { id_field:'id', id_value:id });
-      if (res && res.ok === false) throw new Error(res.error || 'Sheets update failed');
+      if (!res?.ok) throw new Error(res?.error || 'update failed');
+      invalidateTSV('data/scholarships.tsv');
     } else {
       await API.patch(`/scholarships/${id}/revoke`, {});
     }
@@ -217,15 +218,18 @@ async function grantScholarship() {
 
   try {
     if (SHEETS_URL_SET) {
-      await sheetsPost('insert', 'scholarships', {
+      const saved = await sheetsPost('insert', 'scholarships', {
         id: 'SCH' + Date.now(), student_code, granted_by: 'TUTOR', granted_at: new Date().toISOString(),
         session_types: types.join(','), notes, active: '1', expires, amount: amount || '',
       });
+      if (!saved?.ok) throw new Error(saved?.error || 'not saved');
+      invalidateTSV('data/scholarships.tsv');
       if (walletAmt > 0) {
-        await sheetsPost('insert', 'wallet', {
+        const paid = await sheetsPost('insert', 'wallet', {
           id: 'WL' + Date.now(), student_code, type: 'scholarship', amount: walletAmt,
           reason: 'Scholarship wallet credit', timestamp: new Date().toISOString(), status: 'confirmed',
         });
+        if (!paid?.ok) throw new Error('scholarship saved, but the wallet credit failed: ' + (paid?.error || 'connection problem'));
       }
       sheetsPost('send_notification', null, {
         student_code,

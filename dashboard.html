@@ -109,6 +109,7 @@
             <div>
               <div class="text-xs text-muted" style="margin-bottom:4px;">Available balance</div>
               <div class="wallet-balance" id="wallet-balance">₹ —</div>
+              <div class="text-xs text-muted" style="margin-top:4px;">Your student code: <strong id="dash-code" style="font-family:var(--font-mono);user-select:all;"></strong></div>
             </div>
             <a href="classes.html" class="btn btn--primary btn--sm">Book a class</a>
           </div>
@@ -151,6 +152,8 @@ initNav('dashboard.html');
 
 const user = Auth.get();
 if (!user) { window.location.href = 'login.html'; }
+
+document.getElementById('dash-code').textContent = user?.code || '';
 
 const isPaid = Auth.isPaid();
 const isStudent = Auth.isStudent();
@@ -338,16 +341,20 @@ async function loadWallet() {
       <span style="display:flex;align-items:center;gap:8px;">
         ${row.type !== 'debit' && row.status === 'confirmed' ? `<a href="receipt.html?id=${row.id}" target="_blank" class="text-xs" style="color:var(--ink-3);">Receipt</a>` : ''}
         <span class="${row.type === 'debit' ? 'ledger-neg' : 'ledger-pos'}">
-          ${row.type === 'debit' ? '−' : '+'} ₹ ${Number(row.amount || 0).toLocaleString('en-IN')}
+          ${row.status === 'pending' && !Number(row.amount) ? '' : `${row.type === 'debit' ? '−' : '+'} ₹ ${Number(row.amount || 0).toLocaleString('en-IN')}`}
         </span>
       </span>
     </div>`).join('') : '<p class="text-sm text-muted">No transactions yet.</p>';
 }
 loadWallet();
+scholarshipTypes().then(types => {
+  const names = [...types].map(t => ({ group: 'group classes', together: 'together-tests', one_on_one: '1:1 sessions' }[t])).filter(Boolean);
+  if (names.length) document.getElementById('dash-code').parentElement.insertAdjacentHTML('afterend',
+    `<div class="badge badge--free" style="margin-top:8px;">Scholarship: free ${names.join(', ')}</div>`);
+});
 
 function requestScholarship() {
-  pendingEnqueue({ type:'scholarship_request', student_code: userCode });
-  toast('Scholarship request sent.', 'success');
+  askScholarship().then(sent => { if (sent) loadWallet(); });
 }
 
 (async () => {

@@ -12,6 +12,17 @@ window.STS_BUSINESS = { name: 'SitThruSAT', gstin: '', address: '' };
 //   photo: a file in icons/ or data/, e.g. 'icons/tutor.jpg'      points: short facts, e.g. 'Taught 40+ students'
 //   whatsapp: digits with country code, e.g. '919876543210' (this is public once published)
 //   The 60-second intro video comes from Blano (lecture "Meet your tutor") as soon as it is published there.
-window.STS_TUTOR = { name: '', photo: '', headline: '', bio: '', points: [], whatsapp: '' };
+//   email, instagram, youtube: buttons appear once filled in (instagram/youtube: full https:// links)
+window.STS_TUTOR = {
+  name: 'Aayat Mahnoor',
+  photo: 'icons/me.png',
+  headline: 'Math teacher, biocomputational analyst, puzzle person',
+  bio: "I teach for intuition: why a method works, not just which formula to use. I also run research-style workshops that build real skills and lead into thesis work and scholarships. I love a good puzzle, and that's how I teach SAT Math.",
+  points: ['5 years of teaching', 'Works as a biocomputational analyst', 'Runs research and skill-building workshops, through to thesis and scholarships'],
+  email: '',
+  whatsapp: '918018479914',
+  instagram: '',
+  youtube: '',
+};
 
 // Prices are NOT here: they live in data/catalog.tsv and are enforced inside Neon.

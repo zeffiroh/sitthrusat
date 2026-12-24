@@ -81,7 +81,7 @@
     </div>
 
         <div id="tab-reset" class="form-stack" style="display:none;">
-      <p class="text-sm text-muted">Choose a new password for <strong id="reset-email-label"></strong>.</p>
+      <p class="text-sm text-muted">Choose a new password for your account.</p>
       <div class="field">
         <label class="label" for="rp-password">New password</label>
         <input type="password" class="input" id="rp-password" placeholder="At least 8 characters" autocomplete="new-password">
@@ -92,7 +92,7 @@
         <div id="tab-signup" class="form-stack" style="display:none;">
       <div class="field">
         <label class="label" for="su-name">Full name</label>
-        <input type="text" class="input" id="su-name" placeholder="Ahanaa Jairaj" autocomplete="name">
+        <input type="text" class="input" id="su-name" placeholder="Your full name" autocomplete="name">
       </div>
       <div class="field">
         <label class="label" for="su-email">Email</label>
@@ -116,14 +116,7 @@
 <script src="app/shared.js"></script>
 <script>
 const urlParams = new URLSearchParams(location.search);
-const resetToken = urlParams.get('reset_token');
-const resetEmail = urlParams.get('email');
-if (resetToken && resetEmail) {
-  switchTab('reset');
-  document.getElementById('reset-email-label').textContent = resetEmail;
-} else if (urlParams.get('action') === 'signup') {
-  switchTab('signup');
-}
+const resetToken = urlParams.get('token');   // added to the emailed reset link by the sign-in service
 
 const ALL_TABS = ['signin', 'signup', 'forgot', 'reset'];
 function switchTab(tab) {
@@ -135,6 +128,11 @@ function openForgotPassword() { switchTab('forgot'); }
 document.querySelectorAll('.login-tab').forEach(t => {
   t.addEventListener('click', () => switchTab(t.dataset.tab));
 });
+
+// Open the right form for the link that brought them here (must run after ALL_TABS exists).
+if (resetToken) switchTab('reset');
+else if (urlParams.get('error')) { switchTab('forgot'); toast('That reset link is invalid or has expired. Ask for a new one.', 'error', 7000); }
+else if (urlParams.get('action') === 'signup') switchTab('signup');
 
 async function authCall(action, data, submitBtn) {
   if (!SHEETS_URL) {
@@ -201,7 +199,7 @@ async function submitPasswordReset() {
   if (!password || password.length < 8) { toast('Password must be at least 8 characters.', 'error'); return; }
 
   const btn = event.target;
-  const res = await authCall('reset_password', { email: resetEmail, token: resetToken, password }, btn);
+  const res = await authCall('reset_password', { token: resetToken, password }, btn);
   if (!res) return;
   if (!res.ok) { toast(res.error || 'Reset failed.', 'error'); return; }
 

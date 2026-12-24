@@ -56,6 +56,8 @@
     .tutor-card__photo { width: 140px; height: 140px; border-radius: var(--r-lg); object-fit: cover; }
     .tutor-card__text { flex: 1; min-width: 260px; }
     .tutor-card__video { width: 100%; max-width: 380px; aspect-ratio: 16/9; border: 0; border-radius: var(--r-md); }
+    .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .quotes p { white-space: pre-line; }
     .blog-strip { padding: 48px 0; }
     .blog-post { padding: 16px 0; border-bottom: 1px solid var(--border); }
     .blog-post:last-child { border-bottom: none; }
@@ -138,6 +140,8 @@
   
   <section id="tutor-card" class="tutor-card" style="display:none;"></section>
 
+  <section id="testimonials" class="tutor-card" style="display:none;"></section>
+
   <section class="blog-strip">
     <div class="container">
       <div class="section-label">
@@ -179,7 +183,10 @@
           ${(t.points || []).length ? `<ul style="margin:10px 0 0 18px;font-size:13px;color:var(--ink-2);line-height:1.8;">${t.points.map(x => `<li>${escText(x)}</li>`).join('')}</ul>` : ''}
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
             <a href="classes.html" class="btn btn--primary btn--sm">Book a class</a>
+            ${/^[^\s@]+@[^\s@]+$/.test(t.email || '') ? `<a href="mailto:${escText(t.email)}" class="btn btn--outline btn--sm"><i class="ti ti-mail"></i> Email me</a>` : ''}
             ${/^\d{10,15}$/.test(t.whatsapp || '') ? `<a href="https://wa.me/${t.whatsapp}" target="_blank" rel="noopener" class="btn btn--outline btn--sm"><i class="ti ti-brand-whatsapp"></i> Ask on WhatsApp</a>` : ''}
+            ${/^https:\/\//.test(t.youtube || '') ? `<a href="${escText(t.youtube)}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm"><i class="ti ti-brand-youtube"></i> YouTube</a>` : ''}
+            ${/^https:\/\//.test(t.instagram || '') ? `<a href="${escText(t.instagram)}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm"><i class="ti ti-brand-instagram"></i> Instagram</a>` : ''}
           </div>
         </div>
         ${yt ? `<iframe class="tutor-card__video" src="https://www.youtube-nocookie.com/embed/${yt}" title="Meet your tutor" allowfullscreen loading="lazy"></iframe>` : ''}
@@ -191,6 +198,34 @@
     if (intro?.yt_id) draw(intro.yt_id);
   })();
 
+
+  // data/testimonials.csv comes from the testimonial form's "Export for website" (name,about,quote).
+  function parseCSV(text) {
+    const rows = [[]]; let cell = '', quoted = false;
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else if (c === '"') quoted = true;
+      else if (c === ',') { rows.at(-1).push(cell); cell = ''; }
+      else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]); }
+      else if (c !== '\r') cell += c;
+    }
+    rows.at(-1).push(cell);
+    return rows;
+  }
+  fetch('data/testimonials.csv').then(r => r.ok ? r.text() : '').then(text => {
+    const [head, ...rows] = parseCSV(text);
+    if (head.join() !== 'name,about,quote') return;
+    const quotes = rows.filter(r => r[2]?.trim()).slice(0, 9);
+    if (!quotes.length) return;
+    const el = document.getElementById('testimonials');
+    el.innerHTML = `<div class="container"><div class="section-label">What students say</div><div class="quotes">
+      ${quotes.map(([name, about, quote]) => `<div class="card"><p>“${escText(quote.trim())}”</p>
+        <div style="margin-top:12px;font-size:13px;font-weight:500;">${escText(name.trim() || 'A student')}</div>
+        <div class="text-sm text-muted">${escText(about)}</div></div>`).join('')}</div></div>`;
+    el.style.display = '';
+  }).catch(() => {});
 
   loadTSV('data/notes.tsv').then(posts => {
     const el = document.getElementById('blog-preview');

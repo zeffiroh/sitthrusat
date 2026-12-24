@@ -34,7 +34,7 @@
     .lecture-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
     .lecture-card-wrap { display: flex; flex-direction: column; gap: 10px; }
     .lecture-card-wrap .lecture-card__thumb { border-radius: var(--r-md); overflow: hidden; }
-    .lecture-card-wrap .lecture-card__meta { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+    .lecture-card-wrap .lecture-card__meta { display: flex; align-items: center; gap: 6px; }
     .lock-overlay {
       position: absolute; inset: 0;
       background: rgba(0,0,0,.6); display: flex;
@@ -270,6 +270,7 @@ if (linkedDomain && DOMAIN_LABELS[linkedDomain]) {
 
 Promise.all([loadTSV('data/lectures.tsv'), loadLessons()]).then(([data, lessons]) => {
   allLectures = [...lessons.map(l => ({ ...l, min_tier: 'guest', duration_min: '', syllabus_order: l.order === '99' ? '' : l.order })), ...data];
+  document.getElementById('tier-filter').style.display = allLectures.some(l => l.min_tier === 'paid') ? '' : 'none';
   render();
   if (highlightId) {
     const card = document.getElementById('lec-' + highlightId);

@@ -198,6 +198,12 @@ CREATE OR REPLACE FUNCTION class_list() RETURNS SETOF jsonb LANGUAGE sql STABLE 
   WHERE r.tbl = 'classes' AND auth.user_id() IS NOT NULL
   ORDER BY r.seq $$;
 
+-- Does an active scholarship cover this session type for this student? Used wherever a class is charged.
+CREATE OR REPLACE FUNCTION scholarship_covers(p_code text, p_type text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM records r WHERE r.tbl = 'scholarships' AND r.data->>'student_code' = p_code AND r.data->>'active' = '1'
+    AND p_type = ANY (string_to_array(replace(coalesce(r.data->>'session_types', ''), ' ', ''), ','))
+    AND (coalesce(r.data->>'expires', '') = '' OR r.data->>'expires' >= to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'))) $$;
+
 -- Tutor confirms a request: charge the wallet, give the seat and close the request, all or nothing.
 -- The price comes from the class (join) or the catalog (new session), never from the student's request.
 -- A class row's "paid" map {student code: amount} records who paid what; refunds read only that.
@@ -242,6 +248,7 @@ BEGIN
   END IF;
 
   SELECT coalesce(sum(CASE WHEN kind = 'debit' THEN -amount ELSE amount END), 0) INTO bal FROM wallet_ledger WHERE user_id = uid;
+  IF scholarship_covers(stu, cl->>'type') THEN price := 0; END IF;
   IF price > 0 THEN
     IF bal < price THEN RAISE EXCEPTION 'their balance is ₹% and this costs ₹%', trim_scale(bal), trim_scale(price); END IF;
     INSERT INTO wallet_ledger(user_id, kind, amount, reason, payment_ref)
@@ -274,6 +281,7 @@ BEGIN
   -- a class with no price saved is refused, never given away
   price := nullif(cl->>'cost', '')::numeric;
   IF price IS NULL THEN RAISE EXCEPTION 'this class has no price yet; message your tutor'; END IF;
+  IF scholarship_covers(me, cl->>'type') THEN price := 0; END IF;
   bal := balance();
   IF price > 0 THEN
     IF bal < price THEN RAISE EXCEPTION 'insufficient credits'; END IF;
@@ -306,7 +314,7 @@ BEGIN
 
   FOR s IN SELECT p.user_id, p.code FROM profiles p WHERE p.role = 'student'
            AND p.code IN (SELECT trim(c) FROM unnest(string_to_array(coalesce(p_codes, ''), ',')) c) ORDER BY p.user_id LOOP
-    IF p_charge AND price > 0 THEN
+    IF p_charge AND price > 0 AND NOT scholarship_covers(s.code, p_class->>'type') THEN
       PERFORM pg_advisory_xact_lock(hashtext(s.user_id));
       SELECT coalesce(sum(CASE WHEN kind = 'debit' THEN -amount ELSE amount END), 0) INTO bal FROM wallet_ledger WHERE user_id = s.user_id;
       IF bal < price THEN skipped := skipped || s.code; CONTINUE; END IF;
@@ -460,6 +468,7 @@ GRANT EXECUTE ON FUNCTION is_tutor(), balance(), has_access(text), create_profil
 GRANT EXECUTE ON FUNCTION has_access(text) TO anonymous;
 GRANT EXECUTE ON FUNCTION my_code(), can_read(text,jsonb), can_write(text,jsonb), directory(), tutor_credit(text,numeric,text,text), tutor_grant(text,text), rec_merge(text,jsonb,jsonb), me(), my_keys(), class_list(), cancel_spot(text), set_my_name(text), confirm_booking(text,jsonb,text), cancel_class(text), create_class(jsonb,text,boolean), settle_request(text,text,numeric), book_class(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION can_read(text,jsonb), can_write(text,jsonb) TO anonymous;
+REVOKE ALL ON FUNCTION scholarship_covers(text,text) FROM anonymous, authenticated;   -- internal check: students can't look up each other's scholarships
 
 -- In-site content editor (tutor-content.html). Idempotent; run once in the Neon SQL editor.
 -- Rows here override/extend the git TSVs by id. The site merges them at runtime, so edits
@@ -484,3 +493,5 @@ DROP POLICY IF EXISTS cms_write ON cms_content;
 CREATE POLICY cms_write ON cms_content FOR ALL TO authenticated USING (is_tutor()) WITH CHECK (is_tutor());
 REVOKE ALL ON cms_content FROM anonymous, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cms_content TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
