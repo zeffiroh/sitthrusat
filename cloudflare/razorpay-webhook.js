@@ -1,5 +1,5 @@
 // Cloudflare Worker: credits a wallet as soon as Razorpay reports a captured payment.
-// The GitHub Actions sync (.github/workflows/payments.yml) still runs every 5 minutes as a
+// The GitHub Actions sync (.github/workflows/payments.yml) still runs every few hours as a
 // backup; both write the same idempotent row (wallet_ledger.payment_ref is UNIQUE).
 //
 // Secrets (Cloudflare dashboard -> Worker -> Settings -> Variables and Secrets):

@@ -4,7 +4,7 @@ window.STS_NEON_DATA_URL = 'https://ep-aged-cell-bi654k17.apirest.c-5.ap-southea
 window.STS_NEON_AUTH_URL = 'https://ep-aged-cell-bi654k17.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';   // e.g. https://ep-xxxx.neonauth.<region>.aws.neon.tech/neondb/auth
 
 // Your Razorpay Payment Page (Dashboard -> Payment Pages). It must have a required
-// field named "student_code". 1 rupee = 1 credit; credits arrive within ~5 minutes.
+// field named "student_code". 1 rupee = 1 credit; credits arrive via cloudflare/razorpay-webhook.js.
 window.STS_PAYMENT_PAGE_URL = 'https://rzp.io/rzp/aayat-sit-thru-sat';
 
 window.STS_BUSINESS = { name: 'SitThruSAT', gstin: '', address: '' };

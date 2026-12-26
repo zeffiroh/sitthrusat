@@ -1,0 +1,9 @@
+# Deploy from the repo root: npx wrangler deploy -c cloudflare/wrangler.toml
+# Secrets are set in Cloudflare, never here: DATABASE_URL, RAZORPAY_WEBHOOK_SECRET
+name = "sitthrusat-payments"
+main = "razorpay-webhook.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true

@@ -1,5 +1,5 @@
 """Credit wallets from captured Razorpay payments. Run by .github/workflows/payments.yml
-every 5 minutes (and on demand). Replaces the webhook: no server needed, ~5 min delay.
+every few hours (and on demand), as a backup for cloudflare/razorpay-webhook.js.
 
 Students pay on your Razorpay Payment Page, which must have a REQUIRED field named
 "student_code" (their code from the Account page). Razorpay returns it in payment.notes.
